@@ -2,6 +2,16 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This project uses [semantic versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-08
+
+### Added
+- **Waveshare ESP32-P4-WIFI6-Touch-LCD-7B (1024 × 600).** New `7b-rev1` firmware for the 7B with an ESP32-P4 revision 1.x chip (hardware-tested on revision 1.3; revision 3.x is untested). Pick **7B** in the [web installer](https://supercrossed.github.io/esp32-klipper-screen/); the 7″ option is a different panel. Details in the [7B guide](docs/WAVESHARE_7B.md). Thanks to @IGLO70.
+- **German interface.** Settings → Display → Language: English (default) or Deutsch, with a QWERTZ keyboard. Printer names, macros and Klipper values stay as they are. See [language support](docs/LOCALIZATION.md).
+- **Printer light switch** on the Tune page for a configured `output_pin LED`.
+
+### Changed
+- When Klipper doesn't report layer numbers, the current layer is estimated from the Z height and the file's metadata, shown with `~`. Z-hop and variable layer heights can throw the estimate off.
+
 ## [0.5.1] - 2026-11-12
 
 ### Fixed

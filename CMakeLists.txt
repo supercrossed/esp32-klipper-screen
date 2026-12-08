@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-set(PROJECT_VER "0.5.1")
+set(PROJECT_VER "0.6.0")
 
 # Which Waveshare ESP32-P4-WIFI6-Touch-LCD board to build for:
 #   lcd5 (default), lcd7, lcd7b, lcd8, lcd10   ->   idf.py -B build_lcd7 -DBOARD=lcd7 build

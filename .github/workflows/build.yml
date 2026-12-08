@@ -100,7 +100,7 @@ jobs:
           ---
           **Updating:** displays on v0.2.0 or later update themselves (Settings → Updates, or the green *Update* button).
           **Installing:** use the [web installer](https://supercrossed.github.io/esp32-klipper-screen/) (Chrome/Edge) and pick your screen size, or flash with esptool.
-          There is one firmware per board: Waveshare ESP32-P4-WIFI6-Touch-LCD-**5**, **7**, **8** or **10.1** (`5in`, `7in`, `8in`, `10in` in the file names). Flashing the wrong one leaves the screen dark; flash the right one to fix it.
+          There is one firmware per board: Waveshare ESP32-P4-WIFI6-Touch-LCD-**5**, **7**, **7B**, **8** or **10.1** (`5in`, `7in`, `7b-rev1`, `8in`, `10in` in the file names). Flashing the wrong one leaves the screen dark; flash the right one to fix it.
 
           | File | Flash at | Use |
           |---|---|---|
@@ -109,7 +109,7 @@ jobs:
 
           App files: `esp32-klipper-screen-app.bin` (5"), `esp32-klipper-screen-7in-app.bin`, `esp32-klipper-screen-8in-app.bin`, `esp32-klipper-screen-10in-app.bin`.
 
-          **7B rev 1.x:** `esp32-klipper-screen-7b-rev1-app.bin` is for the 1024 x 600 EK79007 board with ESP32-P4 rev 1.x (hardware-tested on chip revision 1.3). Build/flash instructions: [7B guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/docs/WAVESHARE_7B.md). The existing 7-inch web-installer selection is for a different panel.
+          **7B rev 1.x:** `esp32-klipper-screen-7b-rev1-app.bin` is for the 1024 x 600 EK79007 board with ESP32-P4 rev 1.x (hardware-tested on chip revision 1.3). Build/flash instructions: [7B guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/docs/WAVESHARE_7B.md). In the web installer, pick **7B**; the 7" option is for a different panel.
 
           See [docs/INSTALL.md](https://github.com/supercrossed/esp32-klipper-screen/blob/main/docs/INSTALL.md).
 
@@ -150,7 +150,7 @@ jobs:
           V="${GITHUB_REF_NAME#v}"
           mkdir -p site
           cp web/index.html site/
-          for S in 5in 7in 8in 10in; do
+          for S in 5in 7in 7b-rev1 8in 10in; do
             APP="$(cat "dist/app-$S.txt")"
             mkdir -p "site/firmware/$S"
             cp "dist/bootloader-$S.bin" "site/firmware/$S/bootloader.bin"
