@@ -79,7 +79,7 @@ Your printers need **Klipper** with **Moonraker**, which comes with Mainsail, Fl
 
 ![The desk case, exploded: front frame with the screen, body and screws](case/waveshare-5in/images/build-12-join-frame-to-body.png)
 
-Both cases in the picture at the top are 3D-printable. They hold the screen at a 20° tilt, with a magnetic bezel and room inside for a battery. Every part prints without supports. Both come with an optional camera back, which looks out through the rear. The [case overview](case/README.md) compares the cases and lists all the parts.
+Both cases in the picture at the top are 3D-printable. They hold the screen at a 20° tilt, with a magnetic bezel and room inside for a battery. Every part prints without supports. Each comes with three backs to choose from: plain, a camera back for the board's own camera, or a back for an Arducam OV5647 5MP camera board. The [case overview](case/README.md) compares the cases and lists all the parts.
 
 - **5″ case**: with buttons for POWER, BOOT and RESET on top. **[→ Build guide](case/waveshare-5in/README.md)**: print files, parts list and step-by-step assembly.
 - **7B case**: same style, with openings in the sides for the USB ports, the power switch and the BOOT/RESET buttons. **[→ Build guide](case/waveshare-7b/README.md)**. It's new and not test-printed yet, so print the front frame first and check the fit.

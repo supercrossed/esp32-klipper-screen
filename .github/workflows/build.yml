@@ -113,7 +113,7 @@ jobs:
 
           See [docs/INSTALL.md](https://github.com/supercrossed/esp32-klipper-screen/blob/main/docs/INSTALL.md).
 
-          **Desk cases:** the 5″ case (`esp32-p4-case-*`) and the 7B case (`esp32-p4-7b-case-*`) print files and `.step` assemblies are attached below. Each case has a plain body and a `-body-camera` body with a camera port in the back; print one or the other. See the [case overview and parts list](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/README.md), the [5″ build guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-5in/README.md) and the [7B build guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-7b/README.md).
+          **Desk cases:** the 5″ case (`esp32-p4-case-*`) and the 7B case (`esp32-p4-7b-case-*`) print files and `.step` assemblies are attached below. Each case has three bodies: the plain `-body`, `-body-camera` (for the board's own camera, with @IGLO70's carrier and clamp) and `-body-arducam` (for an Arducam OV5647 5MP camera board). Print one of them. See the [case overview and parts list](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/README.md), the [5″ build guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-5in/README.md) and the [7B build guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-7b/README.md).
           EOF
           cat notes.md
 

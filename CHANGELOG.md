@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This project u
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-11
+
 ### Added
 - **Camera backs for both desk cases.** The 5″ and 7B desk cases each have a second body with a camera port in the back, so the board's camera can look out behind the screen. It holds the camera with @IGLO70's printed carrier and clamp. The plain body is still there: print one or the other. See the [5″](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-5in/README.md#optional-camera-back) and [7B](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-7b/README.md#optional-camera-back) build guides.
 - **Arducam camera backs.** A third body for both desk cases, for an Arducam OV5647 5MP camera board: four screw bosses inside the back wall and a round lens hole. It needs a 22-pin to 15-pin camera cable. Not test-printed yet. See the [5″](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-5in/README.md#optional-arducam-camera-back) and [7B](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-7b/README.md#optional-arducam-camera-back) build guides.
