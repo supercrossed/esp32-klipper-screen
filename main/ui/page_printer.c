@@ -12,6 +12,7 @@
 #include <string.h>
 #include <time.h>
 #include "printers.h"
+#include "panel_camera.h"
 #include "wifi_mgr.h"
 #include "machine.h"
 #include "esp_timer.h"
@@ -31,7 +32,7 @@ static uint32_t s_seq;
 static int s_tick;
 static tab_t s_tab;
 static lv_obj_t *s_panel;
-static lv_obj_t *s_side_btn[TAB_COUNT], *s_cam_btn, *s_spool_btn;
+static lv_obj_t *s_side_btn[TAB_COUNT], *s_cam_btn, *s_spool_btn, *s_scan_btn;
 static int s_step_i = 2, s_ext_i = 1;     /* remembered while the page is open */
 
 /* Per-tab widgets. Zeroed whenever the tab is rebuilt. */
@@ -1459,6 +1460,9 @@ static void cam_cb(lv_event_t *e)
 }
 static void files_cb(lv_event_t *e) { ui_nav_push(PAGE_FILES, s_idx); }
 static void spool_cb(lv_event_t *e) { ui_nav_push(PAGE_SPOOLMAN, s_idx); }
+static void scan_cb(lv_event_t *e) { ui_nav_push(PAGE_SCAN, s_idx); }
+/* Spool scanning needs this board's camera and somewhere to send the spool. */
+static bool can_scan(void) { return panel_camera_supported() && (s_st.mmu.type != MMU_NONE || s_st.has_spoolman); }
 
 static lv_obj_t *side_btn(lv_obj_t *bar, const char *sym, const char *txt, lv_event_cb_t cb, void *u)
 {
@@ -1535,12 +1539,14 @@ static void create(lv_obj_t *parent, int idx)
     lv_obj_set_scroll_dir(rbar, LV_DIR_VER);
     s_cam_btn = side_btn(rbar, ICON_WEBCAM, "Camera", cam_cb, NULL);
     s_spool_btn = side_btn(rbar, ICON_SPOOL, "Spools", spool_cb, NULL);
+    s_scan_btn = side_btn(rbar, ICON_SCAN, "Scan spool", scan_cb, NULL);
     s_side_btn[TAB_CONSOLE] = side_btn(rbar, ICON_CONSOLE, "Console", side_cb, (void *)TAB_CONSOLE);
     s_side_btn[TAB_SYSTEM] = side_btn(rbar, ICON_SERVER, "System", side_cb, (void *)TAB_SYSTEM);
     s_side_btn[TAB_HISTORY] = side_btn(rbar, ICON_HISTORY, "History", side_cb, (void *)TAB_HISTORY);
     s_side_btn[TAB_MESH] = side_btn(rbar, ICON_MESH, "Mesh", side_cb, (void *)TAB_MESH);
     show(s_side_btn[TAB_MESH], s_st.has_bed_mesh);
     show(s_spool_btn, s_st.has_spoolman);
+    show(s_scan_btn, can_scan());
     show(s_cam_btn, s_st.nwebcams > 0);
 
     s_tab = TAB_STATUS;
@@ -1557,6 +1563,7 @@ static void refresh(void)
     show(s_side_btn[TAB_MACROS], s_st.nmacros > 0);
     show(s_cam_btn, s_st.nwebcams > 0);
     show(s_spool_btn, s_st.has_spoolman);
+    show(s_scan_btn, can_scan());
     show(s_side_btn[TAB_MESH], s_st.has_bed_mesh);
 
     switch (s_tab) {

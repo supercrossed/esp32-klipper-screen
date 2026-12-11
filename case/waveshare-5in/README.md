@@ -17,6 +17,7 @@ The print files are in [`print-files/`](print-files/), and attached to every [re
 | [`esp32-p4-case-front-frame.3mf`](print-files/esp32-p4-case-front-frame.3mf) | Front frame (holds the display) |
 | [`esp32-p4-case-body.3mf`](print-files/esp32-p4-case-body.3mf) | Body (battery, USB-C slot, buttons) |
 | [`esp32-p4-case-body-camera.3mf`](print-files/esp32-p4-case-body-camera.3mf) | **Or** the body with a camera port in the back. See [Optional: camera back](#optional-camera-back) |
+| [`esp32-p4-case-body-arducam.3mf`](print-files/esp32-p4-case-body-arducam.3mf) | **Or** the body for an Arducam OV5647 camera board. See [Optional: Arducam camera back](#optional-arducam-camera-back) |
 | [`esp32-p4-case-bezel.3mf`](print-files/esp32-p4-case-bezel.3mf) | Magnetic bezel |
 | [`esp32-p4-case-brackets.3mf`](print-files/esp32-p4-case-brackets.3mf) | 4 display brackets |
 | [`esp32-p4-case-buttons.3mf`](print-files/esp32-p4-case-buttons.3mf) | 3 button plungers |
@@ -34,7 +35,7 @@ Every part prints without supports.
 | File | Qty | Print orientation |
 |---|---|---|
 | `esp32-p4-case-front-frame.3mf` | 1 | Face up, flat back on the bed |
-| `esp32-p4-case-body.3mf` **or** `esp32-p4-case-body-camera.3mf` | 1 | Standing on its closed back |
+| `esp32-p4-case-body.3mf` **or** `esp32-p4-case-body-camera.3mf` **or** `esp32-p4-case-body-arducam.3mf` | 1 | Standing on its closed back |
 | `esp32-p4-case-bezel.3mf` | 1 | Face up |
 | `esp32-p4-case-brackets.3mf` | 4 | Flat plate on the bed, legs up |
 | `esp32-p4-case-buttons.3mf` | 3 | Lying on the flat side of the "D" |
@@ -177,6 +178,34 @@ The **5″-C** version of the board comes with an OV5647 camera. The camera back
 3. From inside the body, hold the carrier against the back wall with the clamp in the window. Screw it on with the two M2 screws through the holes beside the window.
 4. Build the rest of the case as above. Before you join the frame to the body (step 7), plug the camera cable into the board's camera connector, with the contacts the right way round.
 5. On the screen, go to **Settings → Panel camera**, turn it on and pick **180°** rotation if the picture is upside down.
+
+## Optional: Arducam camera back
+
+A second camera option, for the **Arducam OV5647 5MP camera board** (25 × 23.86 mm, four M2 mounting holes; Arducam's drawing is labelled UC-A11 Rev.B). Print `esp32-p4-case-body-arducam.3mf` instead of the plain body. It's the same body with four screw bosses inside the back wall and a round lens hole to the right of the vents as seen from the back. The board screws onto the bosses lens first, and the lens looks out through the hole.
+
+| Inside | Back |
+|---|---|
+| ![Arducam board going onto its bosses](images/build-17-arducam-board.png) | ![Finished Arducam back](images/build-18-arducam-back.png) |
+
+**Before you print it, know that:**
+- **It isn't test-printed.** The board outline, hole spacing and lens position come from Arducam's drawing. Two values are estimates: the top holes' distance from the top edge (2 mm, scaled from the drawing) and the lens holder's size. The lens hole is 11.5 mm round, which clears a lens holder up to about 8 mm square. Check your board against these before printing.
+- **You need a different cable.** This camera has a **22-pin, 0.5 mm** connector. The 5″'s camera connector is **15-pin, 0.5 mm**. You need a cable with a 22-pin 0.5 mm end and a 15-pin 0.5 mm end. That's less common than the Raspberry Pi 5 / Zero camera cable, whose 15-pin end is 1.0 mm and doesn't fit the 5″, so check the pitch of both ends before you buy one. Nobody has tried this camera on this board yet.
+- **The firmware support for the 5″ camera is experimental.** The camera has the same OV5647 sensor as Waveshare's, but nobody has tried any camera on a 5″ yet.
+
+**Extra parts:**
+
+| Qty | Part | Notes |
+|---|---|---|
+| 1 | Arducam OV5647 5MP camera board | The one on Arducam's UC-A11 drawing |
+| 4 | M2×5 self-tapping screw | Board to the bosses, from inside. Longer screws can break through the back wall |
+| 1 | 22-pin (0.5 mm) to 15-pin (0.5 mm) camera cable | Camera to the board's camera connector |
+
+**Fitting it:**
+1. Plug the 22-pin end of the cable into the camera board first.
+2. From inside the body, put the board lens first onto the four bosses, with its connector at the bottom and the lens in the hole.
+3. Screw it on with the four M2×5 screws. Stop when the board is snug: the bosses are plastic.
+4. Build the rest of the case as above. Before you join the frame to the body (step 7), plug the 15-pin end into the board's camera connector, with the contacts the right way round.
+5. On the screen, go to **Settings → Panel camera** and turn it on. If the picture is upside down, pick **180°** rotation.
 
 ### Changing the design
 To modify the case, open the [STEP file](print-files/esp32-p4-case-assembly.step) in any CAD program.

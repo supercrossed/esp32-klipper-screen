@@ -96,6 +96,7 @@ ICONS = {
     "SUN":          "weather-sunny",
     "MOON":         "weather-night",
     "AUTO":         "theme-light-dark",
+    "SCAN":         "qrcode-scan",
 }
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

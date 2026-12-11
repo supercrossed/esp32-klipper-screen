@@ -16,6 +16,7 @@ typedef enum {
     PAGE_SPOOLMAN,        /* arg: printer idx */
     PAGE_FILES,           /* arg: printer idx */
     PAGE_SPOOL_FORM,      /* arg: see page_spool_form.c */
+    PAGE_SCAN,            /* arg: printer idx (spool QR scanner) */
     PAGE_COUNT
 } page_id_t;
 
@@ -26,7 +27,7 @@ typedef struct {
     void (*destroy)(void);    /* free everything the page owns (called before widgets are deleted) */
 } ui_page_t;
 
-extern const ui_page_t page_home, page_printer, page_webcam, page_add_printer, page_settings, page_wifi, page_spoolman, page_files, page_spool_form;
+extern const ui_page_t page_home, page_printer, page_webcam, page_add_printer, page_settings, page_wifi, page_spoolman, page_files, page_spool_form, page_scan;
 
 void ui_init(lv_display_t *disp);
 void ui_nav_push(page_id_t id, int arg);

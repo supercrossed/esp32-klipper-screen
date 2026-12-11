@@ -999,6 +999,7 @@ void ui_init(lv_display_t *disp)
     s_pages[PAGE_SPOOLMAN] = &page_spoolman;
     s_pages[PAGE_SPOOL_FORM] = &page_spool_form;
     s_pages[PAGE_FILES] = &page_files;
+    s_pages[PAGE_SCAN] = &page_scan;
 
     g_settings.light_mode = want_light();
     palette_for(g_settings.light_mode);

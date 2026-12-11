@@ -19,7 +19,7 @@ Home tiles refresh every 3 s by default, and the open printer every 1 s. Both ca
 
 ## Printer page
 
-The **left bar** holds the printer's main sections: Status, Move, Extrude, MMU and Macros. The **right bar** holds extra tools: Camera, Spools, Console and System, with room for more. Only the selected section is kept in memory.
+The **left bar** holds the printer's main sections: Status, Move, Extrude, MMU and Macros. The **right bar** holds extra tools: Camera, Spools, Scan spool, Console and System, with room for more. Only the selected section is kept in memory.
 
 ### Status
 - **Quick controls** come first, so they're always on screen: Home all, Motors off, Heaters off, and **EMERGENCY STOP** (immediate, no confirmation).
@@ -69,6 +69,21 @@ Shown when the printer's Moonraker has a `[spoolman]` section.
   - A new filament can be filled in from **Spoolman's database** of about 9,500 filaments: search for maker, name, material or colour, tap one, then check the fields.
 - A filament still used by spools, or a manufacturer still used by filaments, can't be deleted. The screen says so.
 - **Print label** prints the item's QR code with its name, material, maker, colour code, nozzle and bed temperatures and number on a Bluetooth label printer (see below).
+
+### Scan spool (right bar)
+On boards with a camera (the 7B, and experimentally the 5″), **Scan spool** opens the camera full screen. Hold the spool's QR label in front of the camera, which looks out of the back of the screen. The spool goes to the printer whose page you opened it from:
+
+| Printer | What the screen sends |
+|---|---|
+| AFC | `SET_NEXT_SPOOL_ID SPOOL_ID=<id>`: the next lane you load gets the spool |
+| Happy Hare | `MMU_GATE_MAP NEXT_SPOOLID=<id>`: the next gate you load (or preload) gets the spool |
+| No MMU, with Spoolman | Makes it the printer's active spool |
+
+Nothing moves: load the filament into a lane as usual afterwards. The button only shows when the printer has an MMU or Spoolman.
+
+- It reads the labels this screen prints and Spoolman's own (`web+spoolman:s-<id>`, upper or lower case) and spool links (`…/spool/show/<id>`). Filament labels are refused, so a filament number is never used as a spool number.
+- Happy Hare's `NEXT_SPOOLID` needs `spoolman_support` set to `push` or `readonly`; with `pull` Happy Hare refuses it and says so in the console.
+- The camera is fixed-focus, so small codes held close may be too blurry to read. Bigger codes read more easily. This hasn't been tested with a real camera yet, so feedback on what works is welcome.
 
 ### Label printer (Settings → Label printer)
 For Bluetooth label printers that understand TSPL, like the Clabel CT221D, with 50 × 30 mm labels.

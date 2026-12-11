@@ -1,6 +1,8 @@
 /* Optional local CSI camera. Capture, JPEG and HTTP never run on the LVGL task.
  * Sensor frames and the bounded latest JPEG live in PSRAM; no SD card is needed.
  * HTTP 8081: snapshot/info, HTTP 8082: up to two concurrent MJPEG viewers.
+ * Scan mode (QR codes) runs the same capture without sharing: a half-size preview
+ * for the screen and quirc decoding of the full 800 x 640 frame, both in PSRAM.
  */
 #include "panel_camera.h"
 #include "app_settings.h"
@@ -22,8 +24,17 @@ static SemaphoreHandle_t s_lock;
 static panel_camera_status_t s_status;
 static TaskHandle_t s_task;
 static unsigned s_revision;
-typedef struct { bool enabled, rotate, mirror; uint8_t size, fps, quality; } cam_config_t;
+typedef struct { bool enabled, rotate, mirror, scan; uint8_t size, fps, quality; } cam_config_t;
 static cam_config_t s_cfg;
+/* Scan mode. Preview buffers are allocated once and never freed, so the screen can
+ * keep showing one while a capture session stops or restarts. */
+#define PREVIEW_W 400
+#define PREVIEW_H 320
+static bool s_scan_on;
+static uint16_t *s_prev[2];
+static int s_prev_front = -1;
+static uint32_t s_prev_seq, s_scan_seq;
+static char s_scan_text[256];
 bool panel_camera_supported(void) {
 #if BOARD_HAS_PANEL_CAMERA
     return true;
@@ -35,6 +46,48 @@ void panel_camera_get(panel_camera_status_t *out)
 {
     if (!s_lock) { memset(out, 0, sizeof(*out)); return; }
     xSemaphoreTake(s_lock, portMAX_DELAY); *out = s_status; xSemaphoreGive(s_lock);
+}
+bool panel_camera_scan(bool on)
+{
+    if (!s_lock || !panel_camera_supported()) return false;
+    if (on && !s_prev[0]) {
+        for (int i = 0; i < 2; i++)
+            if (!s_prev[i]) s_prev[i] = heap_caps_calloc(PREVIEW_W * PREVIEW_H, 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (!s_prev[0] || !s_prev[1]) return false;
+    }
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    if (s_scan_on != on) {
+        s_scan_on = on; s_cfg.scan = on; s_revision++;
+        if (on) { s_prev_front = -1; s_scan_text[0] = 0; }
+    }
+    xSemaphoreGive(s_lock);
+    if (s_task) xTaskNotifyGive(s_task);
+    return true;
+}
+bool panel_camera_scan_preview(const uint16_t **buf, int *w, int *h, uint32_t *seq)
+{
+    if (!s_lock) return false;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    bool ok = s_prev_front >= 0 && s_prev_seq != *seq;
+    if (ok) { *buf = s_prev[s_prev_front]; *w = PREVIEW_W; *h = PREVIEW_H; *seq = s_prev_seq; }
+    xSemaphoreGive(s_lock);
+    return ok;
+}
+bool panel_camera_scan_result(char *out, size_t cap, uint32_t *seq)
+{
+    if (!s_lock) return false;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    bool ok = s_scan_seq != *seq && s_scan_text[0];
+    if (ok) { strlcpy(out, s_scan_text, cap); *seq = s_scan_seq; }
+    xSemaphoreGive(s_lock);
+    return ok;
+}
+void panel_camera_scan_inject(const char *text)   /* test hook: as if the camera had read text */
+{
+    if (!s_lock) return;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    strlcpy(s_scan_text, text, sizeof(s_scan_text)); s_scan_seq++;
+    xSemaphoreGive(s_lock);
 }
 void panel_camera_urls(char *snapshot, size_t nc, char *stream, size_t ns)
 {
@@ -56,8 +109,10 @@ void panel_camera_urls(char *snapshot, size_t nc, char *stream, size_t ns)
 #include "esp_video_ioctl.h"
 #include "driver/jpeg_encode.h"
 #include "bsp/esp-bsp.h"
+#include "quirc.h"
 
 #define JPEG_MAX (1024 * 1024)
+#define QR_STACK (24 * 1024)   /* quirc_decode keeps a ~9 KB datastream on the stack */
 static const char *TAG = "panel_cam";
 static uint8_t *s_jpeg;
 static size_t s_len;
@@ -76,6 +131,22 @@ static void state(panel_cam_state_t st, const char *error)
     s_status.state = st;
     strlcpy(s_status.error, error ? error : "", sizeof(s_status.error));
     xSemaphoreGive(s_lock);
+}
+/* Decode every QR code in q's current image; returns true and the first payload. */
+typedef struct { struct quirc_code code; struct quirc_data data; } qr_work_t;
+static bool qr_decode(struct quirc *q, qr_work_t *wk, char *out, size_t cap)
+{
+    int n = quirc_count(q);
+    for (int i = 0; i < n; i++) {
+        quirc_extract(q, i, &wk->code);
+        quirc_decode_error_t e = quirc_decode(&wk->code, &wk->data);
+        if (e == QUIRC_ERROR_DATA_ECC) { quirc_flip(&wk->code); e = quirc_decode(&wk->code, &wk->data); }
+        if (e != QUIRC_SUCCESS || wk->data.payload_len <= 0) continue;
+        size_t len = (size_t)wk->data.payload_len < cap - 1 ? (size_t)wk->data.payload_len : cap - 1;
+        memcpy(out, wk->data.payload, len); out[len] = 0;
+        return true;
+    }
+    return false;
 }
 static uint8_t *copy_jpeg(size_t *len, uint32_t *frame)
 {
@@ -170,6 +241,7 @@ static void session(cam_config_t cfg, unsigned rev)
     void *buffers[2] = {0};
     jpeg_encoder_handle_t encoder = NULL;
     uint16_t *pixels = NULL; uint8_t *jpeg = NULL;
+    struct quirc *qr = NULL; qr_work_t *wk = NULL;
     size_t pixel_alloc = 0, jpeg_alloc = 0;
     const char *stage = "sensor initialization"; esp_err_t err = ESP_FAIL;
     state(PANEL_CAM_STARTING, NULL);
@@ -204,6 +276,13 @@ static void session(cam_config_t cfg, unsigned rev)
         if (buffers[i] == MAP_FAILED || !buffers[i]) { buffers[i] = NULL; err = ESP_ERR_NO_MEM; goto done; }
         if (ioctl(fd, VIDIOC_QBUF, &b)) { err = ESP_FAIL; goto done; }
     }
+    bool share = cfg.enabled;
+    if (cfg.scan) {
+        stage = "QR decoder";
+        qr = quirc_new(); wk = heap_caps_malloc(sizeof(*wk), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (!qr || !wk || quirc_resize(qr, sw, sh) < 0) { err = ESP_ERR_NO_MEM; goto done; }
+    }
+    if (share) {
     stage = "JPEG buffers";
     jpeg_encode_memory_alloc_cfg_t mem = {.buffer_direction = JPEG_ENC_ALLOC_INPUT_BUFFER};
     pixels = jpeg_alloc_encoder_mem(w * h * 2, &mem, &pixel_alloc);
@@ -213,14 +292,15 @@ static void session(cam_config_t cfg, unsigned rev)
     if (!pixels || !jpeg || !s_jpeg) { err = ESP_ERR_NO_MEM; goto done; }
     jpeg_encode_engine_cfg_t engine = {.timeout_ms = 1000};
     stage = "JPEG encoder"; err = jpeg_new_encoder_engine(&engine, &encoder); if (err != ESP_OK) goto done;
+    }
     jpeg_encode_cfg_t enc = {.width = w, .height = h, .src_type = JPEG_ENCODE_IN_FORMAT_RGB565, .sub_sample = JPEG_DOWN_SAMPLING_YUV422, .image_quality = cfg.quality};
     stage = "capture start";
     if (ioctl(fd, VIDIOC_STREAMON, &type)) { err = ESP_FAIL; goto done; }
     capturing = true;
-    xSemaphoreTake(s_lock, portMAX_DELAY); s_serving = true; s_frame = 0; s_len = 0; memset(&s_status, 0, sizeof(s_status));
+    xSemaphoreTake(s_lock, portMAX_DELAY); s_serving = share; s_frame = 0; s_len = 0; memset(&s_status, 0, sizeof(s_status));
     s_status.state = PANEL_CAM_STARTING; s_status.width = w; s_status.height = h; xSemaphoreGive(s_lock);
-    stage = "HTTP server"; err = start_http(); if (err != ESP_OK) goto done;
-    ESP_LOGI(TAG, "OV5647 capture %ux%u, output %ux%u at <=%u fps", sw, sh, w, h, cfg.fps);
+    if (share) { stage = "HTTP server"; err = start_http(); if (err != ESP_OK) goto done; }
+    ESP_LOGI(TAG, "OV5647 capture %ux%u, output %ux%u at <=%u fps%s%s", sw, sh, w, h, cfg.fps, share ? ", sharing" : "", cfg.scan ? ", scanning" : "");
     int64_t next = 0, start = esp_timer_get_time(); unsigned frames = 0;
     while (current(rev)) {
         struct v4l2_buffer b = {.type = type, .memory = V4L2_MEMORY_MMAP};
@@ -228,7 +308,35 @@ static void session(cam_config_t cfg, unsigned rev)
         if (ioctl(fd, VIDIOC_DQBUF, &b)) { err = ESP_ERR_TIMEOUT; goto done; }
         if (b.index >= 2 || b.bytesused < sw * sh * 2) { err = ESP_FAIL; goto done; }
         int64_t now = esp_timer_get_time();
-        if (now >= next) {
+        if (cfg.scan) {
+            const uint16_t *src = buffers[b.index];
+            /* Preview: half size, turned like the shared picture, into the back buffer. */
+            xSemaphoreTake(s_lock, portMAX_DELAY); int back = s_prev_front == 0 ? 1 : 0; xSemaphoreGive(s_lock);
+            uint16_t *pv = s_prev[back];
+            for (unsigned y = 0; y < PREVIEW_H; y++) {
+                unsigned sy = cfg.rotate ? sh - 1 - y * 2 : y * 2;
+                for (unsigned x = 0; x < PREVIEW_W; x++) {
+                    unsigned sx = (cfg.rotate != cfg.mirror) ? sw - 1 - x * 2 : x * 2;
+                    pv[y * PREVIEW_W + x] = src[sy * sw + sx];
+                }
+            }
+            /* Decoder: full-resolution luma. quirc finds codes at any angle or mirrored. */
+            int qw, qh; uint8_t *g = quirc_begin(qr, &qw, &qh);
+            for (unsigned i = 0; i < sw * sh; i++) {
+                uint16_t c = src[i];
+                g[i] = (uint8_t)((((c >> 11) & 0x1F) * 8 * 77 + ((c >> 5) & 0x3F) * 4 * 150 + (c & 0x1F) * 8 * 29) >> 8);
+            }
+            quirc_end(qr);
+            char text[sizeof(s_scan_text)];
+            bool found = qr_decode(qr, wk, text, sizeof(text));
+            xSemaphoreTake(s_lock, portMAX_DELAY);
+            s_prev_front = back; s_prev_seq++;
+            if (found) { strlcpy(s_scan_text, text, sizeof(s_scan_text)); s_scan_seq++; }
+            s_status.state = PANEL_CAM_RUNNING; if (!share) s_status.frames++;
+            xSemaphoreGive(s_lock);
+            if (found) ESP_LOGI(TAG, "QR: %s", text);
+        }
+        if (share && now >= next) {
             const uint16_t *src = buffers[b.index];
             for (unsigned y = 0; y < h; y++) {
                 unsigned sy = cfg.rotate ? sh - 1 - y * step : y * step;
@@ -264,6 +372,8 @@ done:
     if (fd >= 0) close(fd); /* V4L2 MMAP buffers belong to the video device. */
     if (video) esp_video_deinit();
     if (encoder) jpeg_del_encoder_engine(encoder);
+    if (qr) quirc_destroy(qr);
+    heap_caps_free(wk);
     free(pixels); free(jpeg);
     xSemaphoreTake(s_lock, portMAX_DELAY); free(s_jpeg); s_jpeg = NULL; xSemaphoreGive(s_lock);
     if (err != ESP_OK && current(rev)) {
@@ -276,10 +386,67 @@ static void camera_task(void *arg)
     unsigned seen = 0;
     for (;;) {
         xSemaphoreTake(s_lock, portMAX_DELAY); unsigned rev = s_revision; cam_config_t cfg = s_cfg; xSemaphoreGive(s_lock);
-        if (rev != seen) { seen = rev; if (cfg.enabled) session(cfg, rev); else state(PANEL_CAM_OFF, NULL); }
+        if (rev != seen) { seen = rev; if (cfg.enabled || cfg.scan) session(cfg, rev); else state(PANEL_CAM_OFF, NULL); }
         ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(250));
     }
 }
+/* Self-test without a camera: draw text as a QR code into an 800 x 640 frame
+ * (light grey on darker grey, slightly blurred like a real picture) and decode it. */
+#include "src/libs/qrcode/qrcodegen.h"
+typedef struct { const char *text; char *out; size_t cap; int ms; bool ok; SemaphoreHandle_t done; } selftest_t;
+static bool qr_selftest_run(const char *text, char *out, size_t cap, int *ms);
+static void selftest_task(void *arg)
+{
+    selftest_t *t = arg;
+    t->ok = qr_selftest_run(t->text, t->out, t->cap, &t->ms);
+    xSemaphoreGive(t->done);
+    vTaskDeleteWithCaps(NULL);
+}
+/* quirc_decode keeps ~9 KB on the stack, so the test runs in its own task. */
+bool panel_camera_qr_selftest(const char *text, char *out, size_t cap, int *ms)
+{
+    selftest_t t = {.text = text, .out = out, .cap = cap, .ms = -1, .done = xSemaphoreCreateBinary()};
+    out[0] = 0; *ms = -1;
+    if (!t.done) return false;
+    if (xTaskCreateWithCaps(selftest_task, "qr_test", QR_STACK, &t, 3, NULL, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) {
+        vSemaphoreDelete(t.done); return false;
+    }
+    xSemaphoreTake(t.done, portMAX_DELAY);
+    vSemaphoreDelete(t.done);
+    *ms = t.ms;
+    return t.ok;
+}
+static bool qr_selftest_run(const char *text, char *out, size_t cap, int *ms)
+{
+    static uint8_t qrbuf[qrcodegen_BUFFER_LEN_FOR_VERSION(10)], tmp[qrcodegen_BUFFER_LEN_FOR_VERSION(10)];
+    out[0] = 0; *ms = -1;
+    if (!qrcodegen_encodeText(text, tmp, qrbuf, qrcodegen_Ecc_MEDIUM, 1, 10, qrcodegen_Mask_AUTO, true)) return false;
+    struct quirc *q = quirc_new();
+    qr_work_t *wk = heap_caps_malloc(sizeof(*wk), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    bool ok = false;
+    if (q && wk && quirc_resize(q, 800, 640) >= 0) {
+        int w, h, n = qrcodegen_getSize(qrbuf), mod = 6, x0 = 230, y0 = 150;
+        uint8_t *g = quirc_begin(q, &w, &h);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                int mx = (x - x0) / mod, my = (y - y0) / mod;
+                bool black = x >= x0 && y >= y0 && mx < n && my < n && qrcodegen_getModule(qrbuf, mx, my);
+                g[y * w + x] = black ? 40 : 200;
+            }
+        for (int y = 1; y < h - 1; y++)   /* light blur */
+            for (int x = 1; x < w - 1; x++)
+                g[y * w + x] = (g[y * w + x] * 2 + g[y * w + x - 1] + g[y * w + x + 1]) / 4;
+        int64_t t0 = esp_timer_get_time();
+        quirc_end(q);
+        ok = qr_decode(q, wk, out, cap);
+        *ms = (int)((esp_timer_get_time() - t0) / 1000);
+    }
+    if (q) quirc_destroy(q);
+    heap_caps_free(wk);
+    return ok;
+}
+#else
+bool panel_camera_qr_selftest(const char *text, char *out, size_t cap, int *ms) { out[0] = 0; *ms = -1; return false; }
 #endif
 
 void panel_camera_apply(void)
@@ -289,7 +456,7 @@ void panel_camera_apply(void)
     s_cfg = (cam_config_t){.enabled = g_settings.camera_enabled != 0, .size = g_settings.camera_size == 1,
         .fps = g_settings.camera_fps >= 1 && g_settings.camera_fps <= 10 ? g_settings.camera_fps : 5,
         .quality = g_settings.camera_quality >= 30 && g_settings.camera_quality <= 90 ? g_settings.camera_quality : 70,
-        .rotate = g_settings.camera_rotate != 0, .mirror = g_settings.camera_mirror != 0};
+        .rotate = g_settings.camera_rotate != 0, .mirror = g_settings.camera_mirror != 0, .scan = s_scan_on};
     s_revision++;
     xSemaphoreGive(s_lock);
     if (s_task) xTaskNotifyGive(s_task);
@@ -299,7 +466,7 @@ void panel_camera_init(void)
     s_lock = xSemaphoreCreateMutex();
     if (!s_lock) return;
 #if BOARD_HAS_PANEL_CAMERA
-    if (xTaskCreateWithCaps(camera_task, "panel_cam", 8192, NULL, 4, &s_task, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS)
+    if (xTaskCreateWithCaps(camera_task, "panel_cam", QR_STACK, NULL, 4, &s_task, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS)
         state(PANEL_CAM_ERROR, "Camera task allocation failed");
 #endif
     panel_camera_apply();

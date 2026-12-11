@@ -33,3 +33,8 @@ dependencies:
     version: "==2.3.0"
     rules:
       - if: "$KR_BSP in [lcd5, lcd7b]"
+  # QR decoding for spool scanning, only where there is a camera.
+  espressif/quirc:
+    version: "==1.2.0~1"
+    rules:
+      - if: "$KR_BSP in [lcd5, lcd7b]"

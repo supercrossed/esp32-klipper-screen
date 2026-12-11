@@ -34,6 +34,7 @@
 #include "sound.h"
 #include "battery.h"
 #include "label_printer.h"
+#include "spool_scan.h"
 
 bool screenshot_server_start(void);
 bool screenshot_tap(int x, int y);
@@ -86,6 +87,24 @@ static void handle(char *line)
                        st.eta_s / 60, st.print_duration / 60, st.filament_used, st.filament_total, st.est_slicer / 60,
                        (unsigned long)st.gcode_start, (unsigned long)st.gcode_end);
         }
+    } else if (!strcmp(argv[0], "qrtest") && argc > 1) {
+        char out[256]; int ms;
+        bool ok = panel_camera_qr_selftest(argv[1], out, sizeof(out), &ms);
+        printf("qrtest: %s in %d ms: \"%s\" (%s)\n", ok ? "decoded" : "FAILED", ms, out, ok && !strcmp(out, argv[1]) ? "match" : "no match");
+    } else if (!strcmp(argv[0], "scaninject") && argc > 1) {   /* the open scan page acts on it as if scanned */
+        panel_camera_scan_inject(argv[1]);
+        printf("scaninject: \"%s\"\n", argv[1]);
+    } else if (!strcmp(argv[0], "spoolcode") && argc > 1) {   /* dry run: nothing is sent */
+        static const char *const kinds[] = {"not a spool code", "spool", "filament"};
+        static const char *const targets[] = {"nothing (offline / no MMU, no Spoolman)", "AFC: SET_NEXT_SPOOL_ID SPOOL_ID=%d",
+                                              "Happy Hare: MMU_GATE_MAP NEXT_SPOOLID=%d", "active spool via Moonraker: %d"};
+        int id; spool_code_t k = spool_code_parse(argv[1], &id);
+        printf("spoolcode: %s, id %d\n", kinds[k], id);
+        if (k == SPOOL_CODE_SPOOL)
+            for (int i = 0; i < printers_count(); i++) {
+                printer_cfg_t c; if (!printers_get_cfg(i, &c)) continue;
+                printf("  %d %-16s would send ", i, c.name); printf(targets[spool_scan_target(i)], id); printf("\n");
+            }
     } else if (!strcmp(argv[0], "camera")) {
         if (!panel_camera_supported()) { printf("camera: this board has no panel camera\n"); return; }
         bool change = false;

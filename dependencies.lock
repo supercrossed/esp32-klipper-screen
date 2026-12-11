@@ -221,7 +221,7 @@ dependencies:
     - name: lvgl/lvgl
       version: '>=8,<10'
     source:
-      path: C:\Users\super\krb\third_party\esp_lvgl_adapter
+      path: C:\Users\super\Documents\ESP32 projects\ESP32 Klipper\third_party\esp_lvgl_adapter
       type: local
     version: 0.6.4
   espressif/esp_mmap_assets:
@@ -413,6 +413,16 @@ dependencies:
       registry_url: https://components.espressif.com
       type: service
     version: 0.20260529.0
+  espressif/quirc:
+    component_hash: dacf4cb39a49598642b812462c7b9fbe4e75b31ed14612814fd1b005505ef875
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=4.3.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.2.0~1
   espressif/usb_host_uvc:
     component_hash: ecb2604b71cb5a65d64e5f441be54793b1838096043ad8cf1fa0d3012de18a9a
     dependencies:
@@ -525,6 +535,6 @@ direct_dependencies:
 - idf
 - lvgl/lvgl
 - waveshare/esp32_p4_wifi6_touch_lcd_5
-manifest_hash: b89d0eb5ebe38fe3873c6ad33515355a2c0ac6bbfd540efcba5b4a695ef0b2e2
+manifest_hash: 6eab0713dc0f2d9295a25b1806a1199d0077ad2e860a432a2d047ce62539492b
 target: esp32p4
 version: 2.0.0

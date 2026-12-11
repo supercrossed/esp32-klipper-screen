@@ -78,3 +78,4 @@
 #define ICON_SUN          "\xF3\xB0\x96\x99"   /* mdi-weather-sunny */
 #define ICON_MOON         "\xF3\xB0\x96\x94"   /* mdi-weather-night */
 #define ICON_AUTO         "\xF3\xB0\x94\x8E"   /* mdi-theme-light-dark */
+#define ICON_SCAN         "\xF3\xB0\x90\xB3"   /* mdi-qrcode-scan */
