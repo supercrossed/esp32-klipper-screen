@@ -3,3 +3,14 @@ CONFIG_KR_BOARD_LCD5=y
 # Overlap landscape rotation with drawing (third_party/esp_lvgl_adapter/KLIPPER_REMOTE.md).
 # Tested on this board only; the 7/8/10.1" stay on the blocking path until tried.
 CONFIG_ESP_LVGL_ADAPTER_ASYNC_PARTIAL_ROTATE=y
+
+# Optional OV5647 camera on the MIPI-CSI connector (5"-C version). Same settings as
+# the 7B; untested on the 5". The camera stays off until it's turned on in Settings.
+CONFIG_CAMERA_OV5647=y
+CONFIG_CAMERA_OV5647_MIPI_RAW8_800X640_50FPS=y
+CONFIG_CAMERA_OV5647_MIPI_DEFAULT_FMT_RAW8_800X640_50FPS=y
+CONFIG_ESP_VIDEO_ENABLE_MIPI_CSI_VIDEO_DEVICE=y
+CONFIG_ESP_VIDEO_ENABLE_DVP_VIDEO_DEVICE=n
+CONFIG_ESP_VIDEO_ENABLE_USB_UVC_VIDEO_DEVICE=n
+CONFIG_ESP_VIDEO_ENABLE_H264_VIDEO_DEVICE=n
+CONFIG_ESP_VIDEO_ENABLE_ISP_PIPELINE_CONTROLLER=y

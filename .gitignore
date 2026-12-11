@@ -14,13 +14,8 @@ tools/.cache/
 .DS_Store
 Thumbs.db
 
-# case render scratch (screen quads / masks for overlay_screens.py)
-case/export/_render/
-
-# Fusion design notes (local only)
-case/DESIGN.md
+# Fusion scripts, design notes and render scratch (local only)
 case/fusion/
-case/export/BUILD_GUIDE.md
 
 # per-board builds (idf.py -B build_lcd7 -DBOARD=lcd7 build)
 build_*/

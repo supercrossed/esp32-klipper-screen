@@ -622,5 +622,6 @@
   "Apply network settings": "Netzwerk-Einstellungen übernehmen",
   "Invalid IPv4 settings": "Ungültige IPv4-Einstellungen",
   "Network settings saved. Reconnecting...": "Netzwerk gespeichert. Verbindung wird erneuert …",
-  "DHCP is the default. A router DHCP reservation also keeps the camera address stable. Choose a free address before enabling fixed IPv4.": "Standard ist DHCP. Eine DHCP-Reservierung im Router hält die Kamera-Adresse ebenfalls fest. Vor Aktivierung von fester IPv4 eine freie Adresse wählen."
+  "DHCP is the default. A router DHCP reservation also keeps the camera address stable. Choose a free address before enabling fixed IPv4.": "Standard ist DHCP. Eine DHCP-Reservierung im Router hält die Kamera-Adresse ebenfalls fest. Vor Aktivierung von fester IPv4 eine freie Adresse wählen.",
+  "Experimental on this board: not yet tested with a camera.": "Auf diesem Board experimentell: noch nicht mit einer Kamera getestet."
 }

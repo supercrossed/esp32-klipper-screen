@@ -199,6 +199,7 @@ static const struct { const char *en, *de; } translations[] = {
     {"Erase everything", "Alles löschen"},
     {"Erases Wi-Fi, all printers and settings, then restarts.", "Löscht WLAN, alle Drucker und Einstellungen und startet neu."},
     {"Error", "Fehler"},
+    {"Experimental on this board: not yet tested with a camera.", "Auf diesem Board experimentell: noch nicht mit einer Kamera getestet."},
     {"Extra Fields", "Zusatzfelder"},
     {"Extrude", "Fördern"},
     {"Extruder", "Extruder"},

@@ -2,14 +2,28 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This project uses [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Camera backs for both desk cases.** The 5″ and 7B desk cases each have a second body with a camera port in the back, so the board's camera can look out behind the screen. It holds the camera with @IGLO70's printed carrier and clamp. The plain body is still there: print one or the other. See the [5″](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-5in/README.md#optional-camera-back) and [7B](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-7b/README.md#optional-camera-back) build guides.
+- **Panel camera on the 5″ (experimental).** The 5″ board has the same camera connection as the 7B, so Settings → **Panel camera** now appears on the 5″ too. Nobody has tested it with a camera yet, and the page says so. Feedback is welcome.
+- A [case overview](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/README.md) that compares the three cases and lists all the parts for each.
+
+### Changed
+- The `case` folder is reorganised into one folder per case: `waveshare-5in`, `waveshare-7b` and `waveshare-7b-rear-camera-iglo70`. Each has its guide, print files, pictures and the board's dimensions.
+- The 7B case guide is now a full step-by-step build guide with pictures, like the 5″ one.
+
+### Fixed
+- The 5″ board's dimensions page said 1024 × 600; it is 720 × 1280.
+
 ## [0.7.0] - 2026-12-10
 
 ### Added
-- **A desk case for the 7B.** It's in the same style as the 5″ case: leaning back 20°, with a magnetic bezel, hidden screws and room for a battery. It has openings in the sides for the USB ports, the power switch and the BOOT/RESET buttons, extra room at the back for the display's screws, a battery and cables, and a cable notch. The print files are attached below. See the [7B case guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/DESIGN-7B.md). It hasn't been test-printed yet, so print the front frame first and check the fit.
-- **A second 7B case, with a rear-facing camera**, designed by @IGLO70: the 7B's camera folds back to look out through the rear. Print files, the editable source and photos are in [the repo](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/ESP32-P4-WIFI6-Touch-LCD-7B/Readme.md).
+- **A desk case for the 7B.** It's in the same style as the 5″ case: leaning back 20°, with a magnetic bezel, hidden screws and room for a battery. It has openings in the sides for the USB ports, the power switch and the BOOT/RESET buttons, extra room at the back for the display's screws, a battery and cables, and a cable notch. The print files are attached below. See the [7B case guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-7b/README.md). It hasn't been test-printed yet, so print the front frame first and check the fit.
+- **A second 7B case, with a rear-facing camera**, designed by @IGLO70: the 7B's camera folds back to look out through the rear. Print files, the editable source and photos are in [the repo](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-7b-rear-camera-iglo70/Readme.md).
 - **Share the 7B's camera with your printer.** On the 7B, Settings → **Panel camera** turns the screen's own camera into a webcam for Mainsail, Fluidd or Moonraker. Pick the picture size, frame rate, quality, rotation and mirroring. It's off until you turn it on, and while it's on, anyone on your network can view it. See the [7B guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/docs/WAVESHARE_7B.md#optional-onboard-camera). Thanks to @IGLO70.
 - **Fixed IP address.** Settings → Network can now give the screen a fixed address, with subnet mask, gateway and DNS. Automatic (DHCP) is still the default. Thanks to @IGLO70.
-- Board dimensions for the 5″ and 7B, for anyone designing their own case: [case/dimensions](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/dimensions/README.md).
+- Board dimensions for the 5″ and 7B, for anyone designing their own case: [5″](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-5in/dimensions.md), [7B](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-7b/dimensions.md).
 
 ### Changed
 - The diagnostic commands on the serial console also work over the board's native USB port.
@@ -111,7 +125,7 @@ If your screen shows "Couldn't reach GitHub", restart it (Settings → Device �
 ## [0.4.7] - 2026-11-07
 
 ### Added
-- **Desk case.** A 3D-printable desk case holds the screen at a 20° tilt, with a magnetic bezel, buttons for POWER, BOOT and RESET, and room for a battery. Every part prints without supports. The print files (`.3mf`) and the full assembly (`.step`) are attached to this release, and the [build guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/README.md) walks through printing and assembly.
+- **Desk case.** A 3D-printable desk case holds the screen at a 20° tilt, with a magnetic bezel, buttons for POWER, BOOT and RESET, and room for a battery. Every part prints without supports. The print files (`.3mf`) and the full assembly (`.step`) are attached to this release, and the [build guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-5in/README.md) walks through printing and assembly.
 
 The screen's firmware is unchanged in this release.
 

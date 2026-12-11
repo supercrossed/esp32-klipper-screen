@@ -47,6 +47,19 @@
 #endif
 #endif
 
+/* MIPI-CSI camera (OV5647). The 7B is tested. The 5" has the same SCCB bus (GPIO7/8)
+ * and the same DPHY LDO in its board package, but its camera is untested. */
+#if CONFIG_KR_BOARD_LCD7B || CONFIG_KR_BOARD_LCD5
+#define BOARD_HAS_PANEL_CAMERA 1
+#else
+#define BOARD_HAS_PANEL_CAMERA 0
+#endif
+#if CONFIG_KR_BOARD_LCD5
+#define BOARD_CAMERA_EXPERIMENTAL 1
+#else
+#define BOARD_CAMERA_EXPERIMENTAL 0
+#endif
+
 /* BOARD picks both the Kconfig choice and the board package; catch a mismatch
  * (for example a stale sdkconfig) at compile time. */
 #if CONFIG_KR_BOARD_LCD5 && (CONFIG_BSP_LCD_TYPE_720_1280_7_INCH || CONFIG_BSP_LCD_TYPE_800_1280_8_INCH || CONFIG_BSP_LCD_TYPE_800_1280_10_1_INCH)

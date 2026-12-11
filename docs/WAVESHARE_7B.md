@@ -4,7 +4,7 @@ The `lcd7b` build is for the **7B with a 1024 × 600 landscape panel**.
 The existing `lcd7` build uses a different 720 × 1280 portrait panel.
 
 Buy it from [Waveshare](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-7b.htm). For a printed case, see the
-[7B desk case](../case/DESIGN-7B.md) or [@IGLO70's 7B case with a rear-facing camera](../case/ESP32-P4-WIFI6-Touch-LCD-7B/Readme.md).
+[7B desk case](../case/waveshare-7b/README.md) or [@IGLO70's 7B case with a rear-facing camera](../case/waveshare-7b-rear-camera-iglo70/Readme.md).
 
 ## Tested hardware
 
@@ -124,8 +124,10 @@ quality, 0° and no mirroring. Settings persist in NVS. A missing camera produce
 an error message without intentionally stopping printer control.
 
 Capture uses the BSP's existing I2C bus and MIPI supply without resetting touch
-or display. `esp_video` 2.3.0 is included only for `lcd7b`; the ISP handles automatic
-exposure and white balance. The hardware JPEG input is RGB565, compatible with
+or display. `esp_video` 2.3.0 is included only for `lcd7b` and `lcd5`; the ISP handles automatic
+exposure and white balance. The 5″ board has the same camera bus and supply, so its
+firmware includes the camera too, but it is untested there and the settings page marks
+it as experimental. The hardware JPEG input is RGB565, compatible with
 ESP32-P4 revision 1.3. The frame-rate setting limits encoded output, not the sensor
 clock. Bounded buffers live in PSRAM: **live video needs no SD card and records
 nothing to it**. Disabling the camera stops capture and both camera HTTP servers.
@@ -145,7 +147,9 @@ Two concurrent MJPEG viewers plus independent snapshots are supported. Images
 are available without authentication on the reachable local network while enabled.
 HTTPS dashboards may require an HTTP reverse proxy to avoid mixed-content blocking.
 
-The [separate 7B enclosure](../case/ESP32-P4-WIFI6-Touch-LCD-7B/Readme.md) folds the
+Both desk cases ([7B](../case/waveshare-7b/README.md#optional-camera-back),
+[5″](../case/waveshare-5in/README.md#optional-camera-back)) have an optional camera back
+that uses @IGLO70's camera carrier. The [separate 7B enclosure](../case/waveshare-7b-rear-camera-iglo70/Readme.md) folds the
 camera backwards through its rear shell. Use **180° rotation in the panel** for
 this mounting; leave dashboard rotation at 0° to avoid applying it twice.
 Camera rotation does not alter display or touch orientation.

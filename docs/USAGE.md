@@ -109,7 +109,7 @@ The top level is a grid of tiles:
 | **Time** | Clock and time zone. *Auto* detects it once from your public IP |
 | **Updates** | Installed and latest version, **Check for updates**, **View update** |
 | **Device** | Device name (network hostname), **alerts and sound** (banner on/off, volume, test sound), **battery**, firmware and memory info, Restart, Factory reset |
-| **Panel camera** (7B only) | Share the 7B's own camera as a webcam: on/off, picture size, frame rate, quality, rotation and mirroring. It's off by default. When it's on, the page shows the snapshot and stream addresses to add in Mainsail or Fluidd, and anyone on your network can view the picture. See the [7B guide](WAVESHARE_7B.md#optional-onboard-camera) |
+| **Panel camera** (7B; 5″ experimental) | Share the board's own camera as a webcam: on/off, picture size, frame rate, quality, rotation and mirroring. It's off by default. When it's on, the page shows the snapshot and stream addresses to add in Mainsail or Fluidd, and anyone on your network can view the picture. See the [7B guide](WAVESHARE_7B.md#optional-onboard-camera) |
 
 ## Battery
 

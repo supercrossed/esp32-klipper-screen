@@ -369,6 +369,10 @@ static void build_camera(lv_obj_t *c)
 {
     if (!panel_camera_supported()) { ui_label(c, FONT_M, COL_TEXT, ui_tr("Camera unavailable")); return; }
     lv_obj_t *g = group(c, ui_tr("PANEL CAMERA"));
+#if BOARD_CAMERA_EXPERIMENTAL
+    lv_obj_t *exp = ui_label(g, FONT_M, COL_MUTED, ui_tr("Experimental on this board: not yet tested with a camera."));
+    lv_label_set_long_mode(exp, LV_LABEL_LONG_WRAP); lv_obj_set_width(exp, LV_PCT(100));
+#endif
     lv_obj_t *r = row(g, ICON_WEBCAM, ui_tr("Enable panel camera"));
     s_cam_enabled = lv_switch_create(r); lv_obj_set_size(s_cam_enabled, 96, 48);
     if (g_settings.camera_enabled) lv_obj_add_state(s_cam_enabled, LV_STATE_CHECKED);

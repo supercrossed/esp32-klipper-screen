@@ -25,7 +25,7 @@ static unsigned s_revision;
 typedef struct { bool enabled, rotate, mirror; uint8_t size, fps, quality; } cam_config_t;
 static cam_config_t s_cfg;
 bool panel_camera_supported(void) {
-#if CONFIG_KR_BOARD_LCD7B
+#if BOARD_HAS_PANEL_CAMERA
     return true;
 #else
     return false;
@@ -45,7 +45,7 @@ void panel_camera_urls(char *snapshot, size_t nc, char *stream, size_t ns)
     } else { if (nc) snapshot[0] = 0; if (ns) stream[0] = 0; }
 }
 
-#if CONFIG_KR_BOARD_LCD7B
+#if BOARD_HAS_PANEL_CAMERA
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/ioctl.h>
@@ -298,7 +298,7 @@ void panel_camera_init(void)
 {
     s_lock = xSemaphoreCreateMutex();
     if (!s_lock) return;
-#if CONFIG_KR_BOARD_LCD7B
+#if BOARD_HAS_PANEL_CAMERA
     if (xTaskCreateWithCaps(camera_task, "panel_cam", 8192, NULL, 4, &s_task, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS)
         state(PANEL_CAM_ERROR, "Camera task allocation failed");
 #endif

@@ -25,7 +25,7 @@ It runs on the Waveshare ESP32-P4 touch displays: [5″](https://www.waveshare.c
 - **Console.** See the printer's console and type commands, like in Mainsail or Fluidd.
 - **System controls.** Restart Klipper, restart services, or reboot and shut down the printer's computer.
 - **Watch the camera** full screen.
-- **Share the 7B's camera.** On the 7B, the screen's own camera can be a webcam in Mainsail or Fluidd. It stays off until you turn it on.
+- **Share the board's camera.** On the 7B, and experimentally on the 5″, the screen's own camera can be a webcam in Mainsail or Fluidd. It stays off until you turn it on.
 - **Fixed address.** Give the screen a fixed IP address under Settings → Network, if you'd rather not leave it to your router.
 - **Multi-material.** AFC (Box Turtle) and Happy Hare: see which filament is in each lane and where the loaded one is.
 - **Spoolman.** Browse your spools and filaments, and add or edit them right on the screen, with the same fields as Spoolman's website. Pick a filament from Spoolman's big list of brands instead of typing it all in. Weigh a spool to update what's left, and choose the printer's active spool.
@@ -60,9 +60,9 @@ ESP32 Klipper Screen runs on Waveshare's ESP32-P4 all-in-one boards: a touchscre
 
 | Board | Screen | |
 |---|---|---|
-| **ESP32-P4-WIFI6-Touch-LCD-5** | 5″, 720 × 1280 | [Product page](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-5.htm). Has a [desk case](case/README.md). |
+| **ESP32-P4-WIFI6-Touch-LCD-5** | 5″, 720 × 1280 | [Product page](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-5.htm). Has a [desk case](case/waveshare-5in/README.md). |
 | **ESP32-P4-WIFI6-Touch-LCD-7** | 7″, 720 × 1280 | [Product page](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-7-8-10.1.htm) |
-| **ESP32-P4-WIFI6-Touch-LCD-7B** | 7″, 1024 × 600 | [Product page](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-7b.htm). Has a [desk case](case/DESIGN-7B.md). See the [7B guide](docs/WAVESHARE_7B.md). |
+| **ESP32-P4-WIFI6-Touch-LCD-7B** | 7″, 1024 × 600 | [Product page](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-7b.htm). Has a [desk case](case/waveshare-7b/README.md). See the [7B guide](docs/WAVESHARE_7B.md). |
 | **ESP32-P4-WIFI6-Touch-LCD-8** | 8″, 800 × 1280 | same page |
 | **ESP32-P4-WIFI6-Touch-LCD-10.1** | 10.1″, 800 × 1280 | same page |
 
@@ -76,13 +76,13 @@ Your printers need **Klipper** with **Moonraker**, which comes with Mainsail, Fl
 
 ## Desk cases
 
-![The desk case, exploded: front frame with the screen, body and screws](case/export/build-12-join-frame-to-body.png)
+![The desk case, exploded: front frame with the screen, body and screws](case/waveshare-5in/images/build-12-join-frame-to-body.png)
 
-Both cases in the picture at the top are 3D-printable. They hold the screen at a 20° tilt, with a magnetic bezel and room inside for a battery. Every part prints without supports.
+Both cases in the picture at the top are 3D-printable. They hold the screen at a 20° tilt, with a magnetic bezel and room inside for a battery. Every part prints without supports. Both come with an optional camera back, which looks out through the rear. The [case overview](case/README.md) compares the cases and lists all the parts.
 
-- **5″ case**: with buttons for POWER, BOOT and RESET on top. **[→ Build guide](case/README.md)**: print files, parts list and step-by-step assembly.
-- **7B case**: same style, with openings in the sides for the USB ports, the power switch and the BOOT/RESET buttons. **[→ 7B case](case/DESIGN-7B.md)**. It's new and not test-printed yet, so print the front frame first and check the fit.
-- **7B case with a rear camera**, designed by [@IGLO70](https://github.com/IGLO70): a different case that folds the 7B's camera back to look out through the rear. **[→ Photos and print files](case/ESP32-P4-WIFI6-Touch-LCD-7B/Readme.md)** (in German, with an English summary).
+- **5″ case**: with buttons for POWER, BOOT and RESET on top. **[→ Build guide](case/waveshare-5in/README.md)**: print files, parts list and step-by-step assembly.
+- **7B case**: same style, with openings in the sides for the USB ports, the power switch and the BOOT/RESET buttons. **[→ Build guide](case/waveshare-7b/README.md)**. It's new and not test-printed yet, so print the front frame first and check the fit.
+- **7B case with a rear camera**, designed by [@IGLO70](https://github.com/IGLO70): a different case that folds the 7B's camera back to look out through the rear. **[→ Photos and print files](case/waveshare-7b-rear-camera-iglo70/Readme.md)** (in German, with an English summary).
 
 ## Getting started
 
@@ -103,7 +103,7 @@ See [language support](docs/LOCALIZATION.md).
 - [How to use it](docs/USAGE.md)
 - [Printer setup tips](docs/MOONRAKER.md): webcams, Spoolman, multi-material
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
-- Desk cases: [5″ build guide](case/README.md), [7B case](case/DESIGN-7B.md)
+- [Desk cases](case/README.md): [5″ build guide](case/waveshare-5in/README.md), [7B build guide](case/waveshare-7b/README.md), parts list for all cases
 - [Building it yourself](docs/BUILDING.md) and [how it works](docs/ARCHITECTURE.md)
 - [What's new](CHANGELOG.md)
 
