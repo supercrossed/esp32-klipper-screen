@@ -109,3 +109,85 @@ state was restored and the print continued. This verifies command/state handling
 not a physical observation of the lamp. The Status, Tune and Extrude pages were
 inspected in German at 1024 x 600. Only lighting commands were sent during these
 additional checks; no motion, heater or print-control commands were tested.
+
+## Optional onboard camera
+
+The 7B's original OV5647 can serve JPEG snapshots and MJPEG for Moonraker,
+Mainsail or Fluidd. **Settings > Panel camera** offers activation, 400 × 320 or
+800 × 640 output, a maximum of 1/2/5/10 fps, JPEG quality 50/70/85%, 0/180°
+rotation and horizontal mirroring. Press **Apply camera settings** to save and
+restart capture asynchronously. Defaults are disabled, 400 × 320, 5 fps, 70%
+quality, 0° and no mirroring. Settings persist in NVS. A missing camera produces
+an error message without intentionally stopping printer control.
+
+Capture uses the BSP's existing I2C bus and MIPI supply without resetting touch
+or display. `esp_video` 2.3.0 is included only for `lcd7b`; the ISP handles automatic
+exposure and white balance. The hardware JPEG input is RGB565, compatible with
+ESP32-P4 revision 1.3. The frame-rate setting limits encoded output, not the sensor
+clock. Bounded buffers live in PSRAM: **live video needs no SD card and records
+nothing to it**. Disabling the camera stops capture and both camera HTTP servers.
+
+The settings page shows the current addresses:
+
+- Snapshot: `http://<panel-ip>:8081/snapshot.jpg`
+- MJPEG: `http://<panel-ip>:8082/stream`
+- Read-only diagnostics: `http://<panel-ip>:8081/status`
+
+Add a separate webcam in the printer dashboard using service **MJPEG-Streamer /
+`mjpegstreamer`**, these two image URLs, a matching target frame rate and aspect
+ratio **5:4**. Existing printer cameras can remain configured. Moonraker stores
+the webcam entry; the panel supplies the video. See the
+[Moonraker webcam API](https://moonraker.readthedocs.io/en/latest/external_api/webcams/).
+Two concurrent MJPEG viewers plus independent snapshots are supported. Images
+are available without authentication on the reachable local network while enabled.
+HTTPS dashboards may require an HTTP reverse proxy to avoid mixed-content blocking.
+
+The [separate 7B enclosure](../case/ESP32-P4-WIFI6-Touch-LCD-7B/Readme.md) folds the
+camera backwards through its rear shell. Use **180° rotation in the panel** for
+this mounting; leave dashboard rotation at 0° to avoid applying it twice.
+Camera rotation does not alter display or touch orientation.
+
+## Optional fixed IPv4
+
+**Settings > Network** adds fixed IPv4 address, subnet mask, gateway and DNS fields.
+DHCP remains the default. Choose a free address, enable fixed IPv4 and press
+**Apply network settings** to validate, save and reconnect. Disabling the switch
+and applying restores DHCP. Invalid addresses, non-contiguous masks, network or
+broadcast host addresses, and gateways outside the subnet are rejected. Invalid
+saved static tuples fall back to DHCP. A router DHCP reservation also provides a
+stable camera address. Update dashboard camera URLs if the panel address changes.
+
+## Camera and enclosure validation on 9 December 2026
+
+The sensor reported OV5647 PID `0x5647` on the same ESP32-P4 chip-revision-1.3
+panel. The owner has installed it in the enclosure, folded backwards, and confirms
+that it works on both the display and the printer dashboard. Their tested settings
+are **800 × 640, maximum 5 fps, quality 85%, 180° and no mirroring**. Generic
+firmware defaults remain unchanged as described above.
+
+Both output sizes passed read-only checks with two concurrent MJPEG clients and
+independent snapshots. Measured output was about 4.4–4.6 fps at the 5-fps limit.
+Real JPEGs confirmed 180° rotation; three on/off cycles returned identical free
+heap values. Applying OFF through the UI also ended an active stream and closed
+both ports. Restart preserved camera and network settings. Twelve IPv4 validation
+cases passed on hardware; static IPv4 and returning to DHCP were checked using
+the panel's existing leased address. Moonraker confirmed snapshot reachability.
+The panel's own preview also ran alongside an external viewer. No printer motion,
+heater or print-control commands were sent during camera testing.
+
+The sanitized public 7B source builds with ESP-IDF 5.5.5. Translation/keyboard
+checks pass with 705 entries. Other board profiles were not hardware-tested.
+
+## Camera diagnostics
+
+UART0 and native USB both accept console input. `camera` reports status;
+`camera on|off`, `camera size 0|1`, `camera fps 1..10`, `camera quality 30..90`,
+`camera rotate 0|180` and `camera mirror 0|1` save and apply settings.
+`ipcfg` reports addressing; `ipcfg dhcp` or
+`ipcfg static <ip> <mask> <gateway> <dns>` applies a mode. `netcheck` with those
+four address arguments validates only. These addressing commands reconnect Wi-Fi.
+
+`python tools/test_panel_camera.py <panel-ip>` checks two MJPEG streams, independent
+snapshots, JPEG dimensions and frame counters without changing settings. For the
+larger size add `--width 800 --height 640`. After boot, wait for Wi-Fi and the first
+printer poll before checking dashboard URLs or discovered webcams.

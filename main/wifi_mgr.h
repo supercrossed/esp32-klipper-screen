@@ -36,3 +36,8 @@ void         wifi_mgr_request_tz(void);              /* (re)detect time zone in 
 void wifi_mgr_scan_start(void);
 bool wifi_mgr_scan_busy(void);
 int  wifi_mgr_scan_results(wifi_ap_t *out, int max);  /* -1 while busy */
+
+/* Static IPv4 is opt-in. Invalid tuples are rejected before saving/reconnecting. */
+bool wifi_mgr_ipv4_valid(const char *ip, const char *mask, const char *gateway, const char *dns);
+bool wifi_mgr_set_ipv4(bool fixed, const char *ip, const char *mask, const char *gateway, const char *dns);
+void wifi_mgr_dns_str(char *out, size_t cap);

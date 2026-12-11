@@ -6,6 +6,10 @@
 typedef struct {
     char     wifi_ssid[33];
     char     wifi_pass[65];
+    uint8_t  ipv4_static;
+    char     ipv4_addr[16], ipv4_mask[16], ipv4_gateway[16], ipv4_dns[16];
+    uint8_t  camera_enabled, camera_size, camera_fps, camera_quality;
+    uint8_t  camera_rotate, camera_mirror;
     uint8_t  brightness;      /* 5..100 % */
     uint8_t  language;        /* UI_LANG_EN / UI_LANG_DE */
     uint8_t  orientation;     /* 0 landscape, 1 portrait, 2 landscape flipped, 3 portrait flipped */

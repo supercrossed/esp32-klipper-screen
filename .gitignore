@@ -32,3 +32,6 @@ build-lcd7b.log
 # Python generators and checks
 __pycache__/
 *.py[cod]
+
+# Local Python check caches
+__pycache__/

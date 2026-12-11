@@ -1,3 +1,4 @@
+#include "panel_camera.h"
 /*
  * Klipper Remote - a small KlipperScreen-style controller for several
  * Klipper/Moonraker printers, on the Waveshare ESP32-P4-WIFI6-Touch-LCD-5/7/7B/8/10.1
@@ -134,6 +135,7 @@ void app_main(void)
     /* Networking and pollers start before the UI is built; the UI only reads their state. */
     wifi_mgr_start();
     printers_init();
+    panel_camera_init();
     updater_init();
     battery_start();
     serial_console_start();

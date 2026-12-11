@@ -1,3 +1,4 @@
+#include "panel_camera.h"
 /*
  * Minimal line console on the USB-UART (115200), for headless setup/debug:
  *   wifi <ssid> [password]     join and save a network
@@ -19,6 +20,7 @@
 #include "freertos/task.h"
 #include "driver/uart.h"
 #include "driver/uart_vfs.h"
+#include "driver/usb_serial_jtag.h"
 #include "esp_heap_caps.h"
 #include "esp_system.h"
 #include "wifi_mgr.h"
@@ -46,9 +48,10 @@ static void handle(char *line)
         printf(ok ? "typed\n" : "no field has the keyboard\n");
         return;
     }
-    char *argv[4] = {0};
+    char *argv[8] = {0};
+    char *save = NULL;
     int argc = 0;
-    for (char *t = strtok(line, " \t"); t && argc < 4; t = strtok(NULL, argc == 2 && !strcmp(argv[0], "add") ? "" : " \t"))
+    for (char *t = strtok_r(line, " \t", &save); t && argc < 8; t = strtok_r(NULL, argc == 2 && !strcmp(argv[0], "add") ? "" : " \t", &save))
         argv[argc++] = t;
     if (!argc) return;
     if (!strcmp(argv[0], "wifi") && argc >= 2) {
@@ -83,6 +86,37 @@ static void handle(char *line)
                        st.eta_s / 60, st.print_duration / 60, st.filament_used, st.filament_total, st.est_slicer / 60,
                        (unsigned long)st.gcode_start, (unsigned long)st.gcode_end);
         }
+    } else if (!strcmp(argv[0], "camera")) {
+        bool change = false;
+        if (argc > 1 && (!strcmp(argv[1], "on") || !strcmp(argv[1], "off"))) {
+            g_settings.camera_enabled = !strcmp(argv[1], "on"); change = true;
+        } else if (argc > 2) {
+            int v = atoi(argv[2]);
+            if (!strcmp(argv[1], "size") && (v == 0 || v == 1)) { g_settings.camera_size = v; change = true; }
+            else if (!strcmp(argv[1], "fps") && v >= 1 && v <= 10) { g_settings.camera_fps = v; change = true; }
+            else if (!strcmp(argv[1], "quality") && v >= 30 && v <= 90) { g_settings.camera_quality = v; change = true; }
+            else if (!strcmp(argv[1], "rotate") && (v == 0 || v == 180)) { g_settings.camera_rotate = v == 180; change = true; }
+            else if (!strcmp(argv[1], "mirror") && (v == 0 || v == 1)) { g_settings.camera_mirror = v; change = true; }
+        }
+        if (change) { settings_save(); panel_camera_apply(); }
+        panel_camera_status_t c; panel_camera_get(&c);
+        printf("camera: enabled=%d state=%d size=%ux%u frames=%lu fps=%.2f jpeg=%lu quality=%u rotate=%u mirror=%u error=%s\n",
+               g_settings.camera_enabled, c.state, c.width, c.height, (unsigned long)c.frames, c.fps,
+               (unsigned long)c.jpeg_bytes, g_settings.camera_quality, g_settings.camera_rotate ? 180 : 0, g_settings.camera_mirror, c.error);
+        char snap[128], stream[128]; panel_camera_urls(snap, sizeof(snap), stream, sizeof(stream));
+        printf("snapshot: %s\nstream: %s\n", snap, stream);
+    } else if (!strcmp(argv[0], "netcheck") && argc == 5) {
+        printf("ipv4 valid=%d\n", wifi_mgr_ipv4_valid(argv[1], argv[2], argv[3], argv[4]));
+    } else if (!strcmp(argv[0], "ipcfg")) {
+        if (argc == 2 && !strcmp(argv[1], "dhcp")) wifi_mgr_set_ipv4(false, NULL, NULL, NULL, NULL);
+        else if (argc == 6 && !strcmp(argv[1], "static"))
+            printf("ipv4 saved=%d\n", wifi_mgr_set_ipv4(true, argv[2], argv[3], argv[4], argv[5]));
+        esp_netif_ip_info_t ip;
+        char dns[16]; wifi_mgr_dns_str(dns, sizeof(dns));
+        if (wifi_mgr_ip(&ip)) printf("active " IPSTR " mask=" IPSTR " gateway=" IPSTR " dns=%s\n",
+                                    IP2STR(&ip.ip), IP2STR(&ip.netmask), IP2STR(&ip.gw), dns);
+        printf("ipv4 mode=%s address=%s mask=%s gateway=%s dns=%s\n", g_settings.ipv4_static ? "static" : "DHCP",
+               g_settings.ipv4_addr, g_settings.ipv4_mask, g_settings.ipv4_gateway, g_settings.ipv4_dns);
     } else if (!strcmp(argv[0], "status")) {
         esp_netif_ip_info_t ip;
         bool up = wifi_mgr_ip(&ip);
@@ -267,7 +301,8 @@ static void console_task(void *arg)
     int n = 0;
     for (;;) {
         uint8_t ch;
-        if (uart_read_bytes(UART_NUM_0, &ch, 1, portMAX_DELAY) != 1) continue;
+        int got = arg ? usb_serial_jtag_read_bytes(&ch, 1, pdMS_TO_TICKS(1000)) : uart_read_bytes(UART_NUM_0, &ch, 1, portMAX_DELAY);
+        if (got != 1) continue;
         if (ch == '\r' || ch == '\n') {
             line[n] = 0;
             if (n) handle(line);
@@ -283,4 +318,10 @@ void serial_console_start(void)
     if (uart_driver_install(UART_NUM_0, 512, 0, 0, NULL, 0) != ESP_OK) return;
     uart_vfs_dev_use_driver(UART_NUM_0);
     xTaskCreate(console_task, "console", 6144, NULL, 2, NULL);
+#if CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG_ENABLED
+    /* Both board USB connectors are useful: native USB must accept commands too. */
+    usb_serial_jtag_driver_config_t usb = {.rx_buffer_size = 512, .tx_buffer_size = 512};
+    if (usb_serial_jtag_driver_install(&usb) == ESP_OK)
+        xTaskCreate(console_task, "console_usb", 6144, (void *)1, 2, NULL);
+#endif
 }

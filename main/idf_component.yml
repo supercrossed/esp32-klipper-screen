@@ -27,3 +27,9 @@ dependencies:
   espressif/esp_wifi_remote: "0.14.*"
   espressif/esp_hosted: "1.4.*"
   espressif/mdns: "^1.8"
+
+  # Optional runtime camera on the 7B; other board profiles do not pull this in.
+  espressif/esp_video:
+    version: "==2.3.0"
+    rules:
+      - if: "$KR_BSP == lcd7b"

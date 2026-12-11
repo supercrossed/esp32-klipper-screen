@@ -11,6 +11,8 @@ app_settings_t g_settings;
 static void defaults(app_settings_t *s)
 {
     memset(s, 0, sizeof(*s));
+    s->camera_fps = 5;
+    s->camera_quality = 70;
     s->brightness = 80;
     s->orientation = 0;
     s->language = UI_LANG_EN;
@@ -43,6 +45,20 @@ void settings_load(void)
         ESP_LOGI(TAG, "no stored settings, using defaults");
         return;
     }
+    nvs_get_u8(h, "ipstatic", &g_settings.ipv4_static);
+    get_str(h, "ipaddr", g_settings.ipv4_addr, sizeof(g_settings.ipv4_addr));
+    get_str(h, "ipmask", g_settings.ipv4_mask, sizeof(g_settings.ipv4_mask));
+    get_str(h, "ipgw", g_settings.ipv4_gateway, sizeof(g_settings.ipv4_gateway));
+    get_str(h, "ipdns", g_settings.ipv4_dns, sizeof(g_settings.ipv4_dns));
+    nvs_get_u8(h, "camen", &g_settings.camera_enabled);
+    nvs_get_u8(h, "camsize", &g_settings.camera_size);
+    nvs_get_u8(h, "camfps", &g_settings.camera_fps);
+    nvs_get_u8(h, "camquality", &g_settings.camera_quality);
+    nvs_get_u8(h, "camrotate", &g_settings.camera_rotate);
+    nvs_get_u8(h, "cammirror", &g_settings.camera_mirror);
+    if (g_settings.camera_size > 1) g_settings.camera_size = 0;
+    if (g_settings.camera_fps < 1 || g_settings.camera_fps > 10) g_settings.camera_fps = 5;
+    if (g_settings.camera_quality < 30 || g_settings.camera_quality > 90) g_settings.camera_quality = 70;
     get_str(h, "ssid", g_settings.wifi_ssid, sizeof(g_settings.wifi_ssid));
     get_str(h, "pass", g_settings.wifi_pass, sizeof(g_settings.wifi_pass));
     get_str(h, "tz", g_settings.tz, sizeof(g_settings.tz));
@@ -84,6 +100,17 @@ void settings_save(void)
         ESP_LOGE(TAG, "nvs_open failed");
         return;
     }
+    nvs_set_u8(h, "ipstatic", g_settings.ipv4_static);
+    nvs_set_str(h, "ipaddr", g_settings.ipv4_addr);
+    nvs_set_str(h, "ipmask", g_settings.ipv4_mask);
+    nvs_set_str(h, "ipgw", g_settings.ipv4_gateway);
+    nvs_set_str(h, "ipdns", g_settings.ipv4_dns);
+    nvs_set_u8(h, "camen", g_settings.camera_enabled);
+    nvs_set_u8(h, "camsize", g_settings.camera_size);
+    nvs_set_u8(h, "camfps", g_settings.camera_fps);
+    nvs_set_u8(h, "camquality", g_settings.camera_quality);
+    nvs_set_u8(h, "camrotate", g_settings.camera_rotate);
+    nvs_set_u8(h, "cammirror", g_settings.camera_mirror);
     nvs_set_str(h, "ssid", g_settings.wifi_ssid);
     nvs_set_str(h, "pass", g_settings.wifi_pass);
     nvs_set_str(h, "tz", g_settings.tz);

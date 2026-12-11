@@ -23,10 +23,12 @@
 #include "battery.h"
 #include "label_printer.h"
 #include "ui_label.h"
+#include "panel_camera.h"
 
-enum { SEC_GRID = 0, SEC_NETWORK, SEC_PRINTERS, SEC_DISPLAY, SEC_TIME, SEC_UPDATES, SEC_DEVICE, SEC_LABEL, SEC_COUNT };
+enum { SEC_GRID = 0, SEC_NETWORK, SEC_PRINTERS, SEC_DISPLAY, SEC_TIME, SEC_UPDATES, SEC_DEVICE, SEC_LABEL, SEC_CAMERA, SEC_COUNT };
 
 static const struct { const char *icon, *title; } SECTIONS[SEC_COUNT] = {
+    [SEC_CAMERA] = { ICON_WEBCAM, "Panel camera" },
     [SEC_NETWORK]  = { ICON_WIFI,     "Network" },
     [SEC_PRINTERS] = { ICON_PRINTER,  "Printers" },
     [SEC_DISPLAY]  = { ICON_DISPLAY,  "Display" },
@@ -38,6 +40,9 @@ static const struct { const char *icon, *title; } SECTIONS[SEC_COUNT] = {
 
 static int s_sec;
 static int s_tick;
+static lv_obj_t *s_ip_fields[4], *s_ip_fixed;
+static lv_obj_t *s_cam_info, *s_cam_urls, *s_cam_enabled, *s_cam_size, *s_cam_fps, *s_cam_quality, *s_cam_rotate, *s_cam_mirror;
+
 static lv_obj_t *s_sum[SEC_COUNT];         /* grid tile summaries */
 static lv_obj_t *s_info, *s_time_lbl, *s_name_ta, *s_upd_btns, *s_bat_info;
 static upd_info_t s_upd;   /* static: ~2 KB */
@@ -97,7 +102,7 @@ static lv_obj_t *dropdown(lv_obj_t *r, const char *opts, int sel, lv_event_cb_t 
     lv_obj_set_width(d, 300);
     lv_obj_set_style_text_font(d, FONT_M, 0);
     lv_obj_set_style_text_font(lv_dropdown_get_list(d), FONT_M, 0);
-    lv_obj_add_event_cb(d, cb, LV_EVENT_VALUE_CHANGED, NULL);
+    if (cb) lv_obj_add_event_cb(d, cb, LV_EVENT_VALUE_CHANGED, NULL);
     return d;
 }
 
@@ -251,6 +256,7 @@ static void build_grid(lv_obj_t *parent)
     if (h > 220) h = 220;
     if (h < 170) h = 170;
     for (int i = 1; i < SEC_COUNT; i++) {
+        if (i == SEC_CAMERA && !panel_camera_supported()) continue;
         lv_obj_t *t = ui_card(parent);
         lv_obj_set_size(t, w, h);
         lv_obj_add_flag(t, LV_OBJ_FLAG_CLICKABLE);
@@ -274,6 +280,7 @@ static void refresh_grid(void)
     if (wifi_mgr_ip(&ip)) snprintf(t, sizeof(t), ui_tr("Connected  -  %s"), wifi_mgr_ssid());
     else snprintf(t, sizeof(t), "%s", ui_tr(wifi_mgr_state_str()));
     ui_set_text(s_sum[SEC_NETWORK], t);
+    if (s_sum[SEC_CAMERA]) ui_set_text(s_sum[SEC_CAMERA], ui_tr(g_settings.camera_enabled ? "Enabled" : "Disabled"));
     snprintf(t, sizeof(t), ui_tr("%d printer%s"), printers_count(), g_settings.language == UI_LANG_DE || printers_count() == 1 ? "" : "s");
     ui_set_text(s_sum[SEC_PRINTERS], t);
     if (g_settings.accent == ACCENT_THEME)
@@ -305,6 +312,82 @@ static void refresh_grid(void)
 }
 
 /* ── sections ────────────────────────────────────────────────────────── */
+static lv_obj_t *ip_field(lv_obj_t *g, const char *label, const char *value)
+{
+    ui_label(g, FONT_M, COL_TEXT, label);
+    lv_obj_t *ta = lv_textarea_create(g);
+    lv_textarea_set_one_line(ta, true); lv_textarea_set_max_length(ta, 15);
+    lv_textarea_set_accepted_chars(ta, "0123456789.");
+    lv_obj_set_width(ta, LV_PCT(100)); lv_obj_set_style_text_font(ta, FONT_L, 0);
+    lv_textarea_set_text(ta, value); ui_attach_keyboard(ta, LV_KEYBOARD_MODE_USER_1);
+    return ta;
+}
+static void ip_apply_cb(lv_event_t *e)
+{
+    bool fixed = lv_obj_has_state(s_ip_fixed, LV_STATE_CHECKED);
+    if (!wifi_mgr_set_ipv4(fixed, lv_textarea_get_text(s_ip_fields[0]), lv_textarea_get_text(s_ip_fields[1]),
+                          lv_textarea_get_text(s_ip_fields[2]), lv_textarea_get_text(s_ip_fields[3]))) {
+        ui_toast(ui_tr("Invalid IPv4 settings")); return;
+    }
+    ui_keyboard_close(); ui_toast(ui_tr("Network settings saved. Reconnecting..."));
+}
+static void ip_mode_cb(lv_event_t *e)
+{
+    bool fixed = lv_obj_has_state(s_ip_fixed, LV_STATE_CHECKED);
+    for (int i = 0; i < 4; i++) {
+        if (fixed) lv_obj_remove_state(s_ip_fields[i], LV_STATE_DISABLED);
+        else lv_obj_add_state(s_ip_fields[i], LV_STATE_DISABLED);
+    }
+}
+static void camera_apply_cb(lv_event_t *e)
+{
+    static const uint8_t fps[] = {1, 2, 5, 10}, quality[] = {50, 70, 85};
+    g_settings.camera_enabled = lv_obj_has_state(s_cam_enabled, LV_STATE_CHECKED);
+    g_settings.camera_size = lv_dropdown_get_selected(s_cam_size);
+    g_settings.camera_fps = fps[lv_dropdown_get_selected(s_cam_fps)];
+    g_settings.camera_quality = quality[lv_dropdown_get_selected(s_cam_quality)];
+    g_settings.camera_rotate = lv_dropdown_get_selected(s_cam_rotate);
+    g_settings.camera_mirror = lv_obj_has_state(s_cam_mirror, LV_STATE_CHECKED);
+    settings_save(); panel_camera_apply(); ui_toast(ui_tr("Camera settings saved"));
+}
+static void camera_refresh(void)
+{
+    if (!s_cam_info) return;
+    panel_camera_status_t st; panel_camera_get(&st);
+    const char *name = st.state == PANEL_CAM_RUNNING ? ui_tr("Streaming") : st.state == PANEL_CAM_STARTING ? ui_tr("Starting camera...") :
+                       st.state == PANEL_CAM_ERROR ? ui_tr("Camera unavailable") : ui_tr("Disabled");
+    char text[320];
+    if (st.state == PANEL_CAM_RUNNING) snprintf(text, sizeof(text), "%s: %u x %u, %.1f fps", name, st.width, st.height, st.fps);
+    else snprintf(text, sizeof(text), "%s%s%s", name, st.error[0] ? "\n" : "", st.error);
+    ui_set_text(s_cam_info, text);
+    char snap[128], stream[128]; panel_camera_urls(snap, sizeof(snap), stream, sizeof(stream));
+    if (snap[0]) snprintf(text, sizeof(text), "%s\n%s\n\n%s\n%s", ui_tr("Snapshot URL"), snap, ui_tr("Stream URL"), stream);
+    else snprintf(text, sizeof(text), "%s", ui_tr("Connect Wi-Fi to show camera URLs"));
+    ui_set_text(s_cam_urls, text);
+}
+static void build_camera(lv_obj_t *c)
+{
+    if (!panel_camera_supported()) { ui_label(c, FONT_M, COL_TEXT, ui_tr("Camera unavailable")); return; }
+    lv_obj_t *g = group(c, ui_tr("PANEL CAMERA"));
+    lv_obj_t *r = row(g, ICON_WEBCAM, ui_tr("Enable panel camera"));
+    s_cam_enabled = lv_switch_create(r); lv_obj_set_size(s_cam_enabled, 96, 48);
+    if (g_settings.camera_enabled) lv_obj_add_state(s_cam_enabled, LV_STATE_CHECKED);
+    s_cam_info = ui_label(g, FONT_M, COL_TEXT, ""); lv_label_set_long_mode(s_cam_info, LV_LABEL_LONG_WRAP); lv_obj_set_width(s_cam_info, LV_PCT(100));
+    r = row(g, ICON_DISPLAY, ui_tr("Image size")); s_cam_size = dropdown(r, "400 x 320\n800 x 640", g_settings.camera_size, NULL);
+    int fi = g_settings.camera_fps <= 1 ? 0 : g_settings.camera_fps <= 2 ? 1 : g_settings.camera_fps <= 5 ? 2 : 3;
+    r = row(g, ICON_CLOCK, ui_tr("Maximum frame rate")); s_cam_fps = dropdown(r, "1 fps\n2 fps\n5 fps\n10 fps", fi, NULL);
+    r = row(g, ICON_DISPLAY, ui_tr("JPEG quality")); s_cam_quality = dropdown(r, "50%\n70%\n85%", g_settings.camera_quality <= 50 ? 0 : g_settings.camera_quality <= 70 ? 1 : 2, NULL);
+    r = row(g, ICON_DISPLAY, ui_tr("Image rotation")); s_cam_rotate = dropdown(r, "0°\n180°", g_settings.camera_rotate ? 1 : 0, NULL);
+    r = row(g, ICON_DISPLAY, ui_tr("Mirror horizontally")); s_cam_mirror = lv_switch_create(r); lv_obj_set_size(s_cam_mirror, 96, 48);
+    if (g_settings.camera_mirror) lv_obj_add_state(s_cam_mirror, LV_STATE_CHECKED);
+    wide_btn(g, ICON_CHECK, ui_tr("Apply camera settings"), COL_ACCENT, camera_apply_cb, NULL);
+    lv_obj_t *g2 = group(c, ui_tr("MOONRAKER / MAINSAIL / FLUIDD"));
+    s_cam_urls = ui_label(g2, FONT_M, COL_TEXT, ""); lv_label_set_long_mode(s_cam_urls, LV_LABEL_LONG_WRAP); lv_obj_set_width(s_cam_urls, LV_PCT(100));
+    lv_obj_t *hint = ui_label(g2, FONT_M, COL_MUTED, ui_tr("Use MJPEG in your printer dashboard. Live video needs no SD card. The camera is shared on your local network while enabled."));
+    lv_label_set_long_mode(hint, LV_LABEL_LONG_WRAP); lv_obj_set_width(hint, LV_PCT(100));
+    camera_refresh();
+}
+
 static void build_network(lv_obj_t *c)
 {
     lv_obj_t *g = group(c, ui_tr("WI-FI"));
@@ -312,6 +395,23 @@ static void build_network(lv_obj_t *c)
     lv_label_set_long_mode(s_info, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(s_info, LV_PCT(100));
     wide_btn(g, ICON_WIFI, ui_tr("Choose a network"), COL_ACCENT, wifi_cb, NULL);
+    lv_obj_t *g2 = group(c, ui_tr("IPv4 ADDRESS"));
+    lv_obj_t *r = row(g2, ICON_WIFI, ui_tr("Use fixed IPv4 address"));
+    s_ip_fixed = lv_switch_create(r); lv_obj_set_size(s_ip_fixed, 96, 48);
+    if (g_settings.ipv4_static) lv_obj_add_state(s_ip_fixed, LV_STATE_CHECKED);
+    esp_netif_ip_info_t ip = {0}; wifi_mgr_ip(&ip);
+    char addr[16], mask[16], gateway[16], dns[16];
+    snprintf(addr, sizeof(addr), IPSTR, IP2STR(&ip.ip));
+    snprintf(mask, sizeof(mask), IPSTR, IP2STR(&ip.netmask));
+    snprintf(gateway, sizeof(gateway), IPSTR, IP2STR(&ip.gw)); wifi_mgr_dns_str(dns, sizeof(dns));
+    s_ip_fields[0] = ip_field(g2, ui_tr("IP address"), g_settings.ipv4_addr[0] ? g_settings.ipv4_addr : addr);
+    s_ip_fields[1] = ip_field(g2, ui_tr("Subnet mask"), g_settings.ipv4_mask[0] ? g_settings.ipv4_mask : mask);
+    s_ip_fields[2] = ip_field(g2, ui_tr("Gateway"), g_settings.ipv4_gateway[0] ? g_settings.ipv4_gateway : gateway);
+    s_ip_fields[3] = ip_field(g2, ui_tr("DNS server"), g_settings.ipv4_dns[0] ? g_settings.ipv4_dns : dns);
+    lv_obj_add_event_cb(s_ip_fixed, ip_mode_cb, LV_EVENT_VALUE_CHANGED, NULL); ip_mode_cb(NULL);
+    wide_btn(g2, ICON_CHECK, ui_tr("Apply network settings"), COL_ACCENT, ip_apply_cb, NULL);
+    lv_obj_t *hint = ui_label(g2, FONT_M, COL_MUTED, ui_tr("DHCP is the default. A router DHCP reservation also keeps the camera address stable. Choose a free address before enabling fixed IPv4."));
+    lv_label_set_long_mode(hint, LV_LABEL_LONG_WRAP); lv_obj_set_width(hint, LV_PCT(100));
 }
 
 static void build_printers(lv_obj_t *c)
@@ -661,6 +761,7 @@ static void build_label(lv_obj_t *c)
 /* ── page ────────────────────────────────────────────────────────────── */
 static void create(lv_obj_t *parent, int arg)
 {
+    s_cam_info = s_cam_urls = NULL;
     s_sec = (arg > 0 && arg < SEC_COUNT) ? arg : SEC_GRID;
     s_tick = 0;
     memset(s_sum, 0, sizeof(s_sum));
@@ -673,6 +774,7 @@ static void create(lv_obj_t *parent, int arg)
     lv_obj_set_flex_align(parent, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_t *c = col(parent);
     switch (s_sec) {
+    case SEC_CAMERA:   build_camera(c); break;
     case SEC_NETWORK:  build_network(c); break;
     case SEC_PRINTERS: build_printers(c); break;
     case SEC_DISPLAY:  build_display(c); break;
@@ -690,6 +792,7 @@ static void refresh(void)
     if (s_sec == SEC_GRID) { refresh_grid(); return; }
     if (s_sec == SEC_UPDATES && s_info) { refresh_updates(); return; }
     if (s_sec == SEC_LABEL) { label_show(); return; }
+    if (s_sec == SEC_CAMERA) { camera_refresh(); return; }
     if (s_sec == SEC_NETWORK && s_info) {
         esp_netif_ip_info_t ip;
         char mac[20];

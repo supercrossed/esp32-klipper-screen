@@ -1,5 +1,9 @@
 # Building the desk case
 
+For the **1024 × 600 Waveshare 7B**, use the separate
+[7B enclosure with backwards-facing camera](ESP32-P4-WIFI6-Touch-LCD-7B/Readme.md).
+The original case described below is the 5-inch design.
+
 A printed desk case for the **Waveshare ESP32-P4-WIFI6-Touch-LCD-5** running ESP32 Klipper Screen. The screen sits in landscape, leaning back 20°. A magnetic bezel covers the screen border, and there's room inside for a battery.
 
 | Front | Back |

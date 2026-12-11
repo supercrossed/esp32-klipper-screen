@@ -22,6 +22,8 @@
 #include "mdns.h"
 #include "app_settings.h"
 #include "tz.h"
+#include "lwip/inet.h"
+#include "lwip/sockets.h"
 
 static const char *TAG = "wifi";
 
@@ -111,6 +113,65 @@ static bool radio_up(void)
     return true;
 }
 
+static bool ip_unicast(uint32_t ip)
+{
+    unsigned first = ip >> 24;
+    return first > 0 && first < 224 && first != 127 && ip != 0xffffffff;
+}
+bool wifi_mgr_ipv4_valid(const char *ip, const char *mask, const char *gateway, const char *dns)
+{
+    struct in_addr a, m, g, d;
+    if (!ip || !mask || !gateway || !dns || inet_pton(AF_INET, ip, &a) != 1 ||
+        inet_pton(AF_INET, mask, &m) != 1 || inet_pton(AF_INET, gateway, &g) != 1 || inet_pton(AF_INET, dns, &d) != 1) return false;
+    uint32_t addr = ntohl(a.s_addr), netmask = ntohl(m.s_addr), gw = ntohl(g.s_addr), server = ntohl(d.s_addr);
+    uint32_t hosts = ~netmask;
+    if (!netmask || !hosts || (hosts & (hosts + 1)) || !ip_unicast(addr) || !ip_unicast(gw) || !ip_unicast(server)) return false;
+    uint32_t host = addr & hosts, gh = gw & hosts;
+    return host && host != hosts && gh && gh != hosts && addr != gw && (addr & netmask) == (gw & netmask);
+}
+bool wifi_mgr_set_ipv4(bool fixed, const char *ip, const char *mask, const char *gateway, const char *dns)
+{
+    if (fixed && !wifi_mgr_ipv4_valid(ip, mask, gateway, dns)) return false;
+    if (fixed) {
+        strlcpy(g_settings.ipv4_addr, ip, sizeof(g_settings.ipv4_addr));
+        strlcpy(g_settings.ipv4_mask, mask, sizeof(g_settings.ipv4_mask));
+        strlcpy(g_settings.ipv4_gateway, gateway, sizeof(g_settings.ipv4_gateway));
+        strlcpy(g_settings.ipv4_dns, dns, sizeof(g_settings.ipv4_dns));
+    }
+    g_settings.ipv4_static = fixed;
+    settings_save();
+    post(ACT_CONNECT);
+    return true;
+}
+void wifi_mgr_dns_str(char *out, size_t cap)
+{
+    esp_netif_dns_info_t dns;
+    if (s_sta && esp_netif_get_dns_info(s_sta, ESP_NETIF_DNS_MAIN, &dns) == ESP_OK && dns.ip.type == ESP_IPADDR_TYPE_V4)
+        snprintf(out, cap, IPSTR, IP2STR(&dns.ip.u_addr.ip4));
+    else if (cap) out[0] = 0;
+}
+static bool apply_ipv4(void)
+{
+    if (g_settings.ipv4_static && !wifi_mgr_ipv4_valid(g_settings.ipv4_addr, g_settings.ipv4_mask, g_settings.ipv4_gateway, g_settings.ipv4_dns)) {
+        ESP_LOGW(TAG, "Invalid saved IPv4 settings; using DHCP");
+        g_settings.ipv4_static = 0;
+    }
+    if (!g_settings.ipv4_static) {
+        esp_err_t e = esp_netif_dhcpc_start(s_sta);
+        return e == ESP_OK || e == ESP_ERR_ESP_NETIF_DHCP_ALREADY_STARTED;
+    }
+    esp_err_t e = esp_netif_dhcpc_stop(s_sta);
+    if (e != ESP_OK && e != ESP_ERR_ESP_NETIF_DHCP_ALREADY_STOPPED) return false;
+    esp_netif_ip_info_t ip = {0};
+    esp_netif_str_to_ip4(g_settings.ipv4_addr, &ip.ip);
+    esp_netif_str_to_ip4(g_settings.ipv4_mask, &ip.netmask);
+    esp_netif_str_to_ip4(g_settings.ipv4_gateway, &ip.gw);
+    if (esp_netif_set_ip_info(s_sta, &ip) != ESP_OK) return false;
+    esp_netif_dns_info_t dns = {.ip.type = ESP_IPADDR_TYPE_V4};
+    esp_netif_str_to_ip4(g_settings.ipv4_dns, &dns.ip.u_addr.ip4);
+    return esp_netif_set_dns_info(s_sta, ESP_NETIF_DNS_MAIN, &dns) == ESP_OK;
+}
+
 static void do_connect(void)
 {
     if (!s_ssid[0]) { s_state = WIFI_ST_IDLE; return; }
@@ -121,6 +182,9 @@ static void do_connect(void)
     wc.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
     wc.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
     esp_wifi_disconnect();
+    if (!apply_ipv4()) {
+        ESP_LOGE(TAG, "IP configuration failed"); s_state = WIFI_ST_FAILED; return;
+    }
     esp_wifi_set_config(WIFI_IF_STA, &wc);
     esp_wifi_set_ps(WIFI_PS_NONE);   /* no modem sleep, ever: keeps latency low and links stable */
     s_retries = 0;
