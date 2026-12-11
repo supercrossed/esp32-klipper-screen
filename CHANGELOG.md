@@ -2,6 +2,18 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This project uses [semantic versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-10
+
+### Added
+- **A desk case for the 7B.** It's in the same style as the 5″ case: leaning back 20°, with a magnetic bezel, hidden screws and room for a battery. It has openings in the sides for the USB ports, the power switch and the BOOT/RESET buttons, extra room at the back for the display's screws, a battery and cables, and a cable notch. The print files are attached below. See the [7B case guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/DESIGN-7B.md). It hasn't been test-printed yet, so print the front frame first and check the fit.
+- **A second 7B case, with a rear-facing camera**, designed by @IGLO70: the 7B's camera folds back to look out through the rear. Print files, the editable source and photos are in [the repo](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/ESP32-P4-WIFI6-Touch-LCD-7B/Readme.md).
+- **Share the 7B's camera with your printer.** On the 7B, Settings → **Panel camera** turns the screen's own camera into a webcam for Mainsail, Fluidd or Moonraker. Pick the picture size, frame rate, quality, rotation and mirroring. It's off until you turn it on, and while it's on, anyone on your network can view it. See the [7B guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/docs/WAVESHARE_7B.md#optional-onboard-camera). Thanks to @IGLO70.
+- **Fixed IP address.** Settings → Network can now give the screen a fixed address, with subnet mask, gateway and DNS. Automatic (DHCP) is still the default. Thanks to @IGLO70.
+- Board dimensions for the 5″ and 7B, for anyone designing their own case: [case/dimensions](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/dimensions/README.md).
+
+### Changed
+- The diagnostic commands on the serial console also work over the board's native USB port.
+
 ## [0.6.0] - 2026-12-08
 
 ### Added

@@ -87,6 +87,7 @@ static void handle(char *line)
                        (unsigned long)st.gcode_start, (unsigned long)st.gcode_end);
         }
     } else if (!strcmp(argv[0], "camera")) {
+        if (!panel_camera_supported()) { printf("camera: this board has no panel camera\n"); return; }
         bool change = false;
         if (argc > 1 && (!strcmp(argv[1], "on") || !strcmp(argv[1], "off"))) {
             g_settings.camera_enabled = !strcmp(argv[1], "on"); change = true;

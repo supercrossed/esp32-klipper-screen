@@ -5,7 +5,7 @@
 A small wireless touchscreen that controls **all of your Klipper printers** from one place.
 Carry it around the workshop, glance at what every machine is doing, and tap into any printer to control it.
 
-It runs on the Waveshare ESP32-P4 touch displays: [5″](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-5.htm), and [7″, 8″ and 10.1″](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-7-8-10.1.htm). Nothing needs to be installed on your printers.
+It runs on the Waveshare ESP32-P4 touch displays: [5″](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-5.htm), [7B](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-7b.htm), and [7″, 8″ and 10.1″](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-7-8-10.1.htm). Nothing needs to be installed on your printers.
 
 [![Release](https://img.shields.io/github/v/release/supercrossed/esp32-klipper-screen)](https://github.com/supercrossed/esp32-klipper-screen/releases/latest)
 [![Build](https://github.com/supercrossed/esp32-klipper-screen/actions/workflows/build.yml/badge.svg)](https://github.com/supercrossed/esp32-klipper-screen/actions/workflows/build.yml)
@@ -13,7 +13,7 @@ It runs on the Waveshare ESP32-P4 touch displays: [5″](https://www.waveshare.c
 
 ### **[→ Install it from your browser](https://supercrossed.github.io/esp32-klipper-screen/)**
 
-![ESP32 Klipper Screen in its 3D-printed desk case](case/export/build-01-finished-front.png)
+![The 7B and 5″ screens in their 3D-printed desk cases](docs/images/hero.png)
 
 ## What it does
 
@@ -25,8 +25,8 @@ It runs on the Waveshare ESP32-P4 touch displays: [5″](https://www.waveshare.c
 - **Console.** See the printer's console and type commands, like in Mainsail or Fluidd.
 - **System controls.** Restart Klipper, restart services, or reboot and shut down the printer's computer.
 - **Watch the camera** full screen.
-- **Optional 7B onboard camera.** Share its OV5647 as an MJPEG webcam for Moonraker/Mainsail/Fluidd, with image size, frame-rate, JPEG-quality and orientation settings. Disabled by default; live video needs no SD card.
-- **Optional fixed IPv4.** Configure address, subnet, gateway and DNS under Network; DHCP remains the default.
+- **Share the 7B's camera.** On the 7B, the screen's own camera can be a webcam in Mainsail or Fluidd. It stays off until you turn it on.
+- **Fixed address.** Give the screen a fixed IP address under Settings → Network, if you'd rather not leave it to your router.
 - **Multi-material.** AFC (Box Turtle) and Happy Hare: see which filament is in each lane and where the loaded one is.
 - **Spoolman.** Browse your spools and filaments, and add or edit them right on the screen, with the same fields as Spoolman's website. Pick a filament from Spoolman's big list of brands instead of typing it all in. Weigh a spool to update what's left, and choose the printer's active spool.
 - **Spool labels.** Print a label with the spool's QR code, name, colour and temperatures on a Bluetooth label printer. Scan it later to load that spool, for example with [afc-spool-scan](https://github.com/AFCProject/afc-spool-scan).
@@ -60,9 +60,9 @@ ESP32 Klipper Screen runs on Waveshare's ESP32-P4 all-in-one boards: a touchscre
 
 | Board | Screen | |
 |---|---|---|
-| **ESP32-P4-WIFI6-Touch-LCD-5** | 5″, 720 × 1280 | [Product page](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-5.htm). The desk case is made for this one. |
+| **ESP32-P4-WIFI6-Touch-LCD-5** | 5″, 720 × 1280 | [Product page](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-5.htm). Has a [desk case](case/README.md). |
 | **ESP32-P4-WIFI6-Touch-LCD-7** | 7″, 720 × 1280 | [Product page](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-7-8-10.1.htm) |
-| **ESP32-P4-WIFI6-Touch-LCD-7B** | 7 inch, 1024 × 600 | [Build and hardware validation](docs/WAVESHARE_7B.md) |
+| **ESP32-P4-WIFI6-Touch-LCD-7B** | 7″, 1024 × 600 | [Product page](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-7b.htm). Has a [desk case](case/DESIGN-7B.md). See the [7B guide](docs/WAVESHARE_7B.md). |
 | **ESP32-P4-WIFI6-Touch-LCD-8** | 8″, 800 × 1280 | same page |
 | **ESP32-P4-WIFI6-Touch-LCD-10.1** | 10.1″, 800 × 1280 | same page |
 
@@ -74,13 +74,15 @@ Your printers need **Klipper** with **Moonraker**, which comes with Mainsail, Fl
 
 **Building your own?** A DIY version with a separate ESP32-P4 board, a display and a small Wi-Fi chip is planned. A setup guide and installer for it will be added to the docs.
 
-## Desk case
+## Desk cases
 
 ![The desk case, exploded: front frame with the screen, body and screws](case/export/build-12-join-frame-to-body.png)
 
-The case in the picture at the top is 3D-printable. It holds the screen at a 20° tilt, with a magnetic bezel, buttons for POWER, BOOT and RESET, and room for a battery. Every part prints without supports.
+Both cases in the picture at the top are 3D-printable. They hold the screen at a 20° tilt, with a magnetic bezel and room inside for a battery. Every part prints without supports.
 
-**[→ Build guide](case/README.md)**: print files, parts list and step-by-step assembly.
+- **5″ case**: with buttons for POWER, BOOT and RESET on top. **[→ Build guide](case/README.md)**: print files, parts list and step-by-step assembly.
+- **7B case**: same style, with openings in the sides for the USB ports, the power switch and the BOOT/RESET buttons. **[→ 7B case](case/DESIGN-7B.md)**. It's new and not test-printed yet, so print the front frame first and check the fit.
+- **7B case with a rear camera**, designed by [@IGLO70](https://github.com/IGLO70): a different case that folds the 7B's camera back to look out through the rear. **[→ Photos and print files](case/ESP32-P4-WIFI6-Touch-LCD-7B/Readme.md)** (in German, with an English summary).
 
 ## Getting started
 
@@ -101,7 +103,7 @@ See [language support](docs/LOCALIZATION.md).
 - [How to use it](docs/USAGE.md)
 - [Printer setup tips](docs/MOONRAKER.md): webcams, Spoolman, multi-material
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
-- [Desk case build guide](case/README.md)
+- Desk cases: [5″ build guide](case/README.md), [7B case](case/DESIGN-7B.md)
 - [Building it yourself](docs/BUILDING.md) and [how it works](docs/ARCHITECTURE.md)
 - [What's new](CHANGELOG.md)
 
@@ -111,17 +113,3 @@ Found a bug or have an idea? [Open an issue](https://github.com/supercrossed/esp
 
 [MIT](LICENSE). Icons are from [Material Design Icons](https://pictogrammers.com/library/mdi/). See [third-party notices](THIRD_PARTY_NOTICES.md).
 This is a community project and isn't affiliated with Klipper, Moonraker, Mainsail, Fluidd, Spoolman, AFC, Happy Hare or Waveshare.
-
-### Backwards-facing camera enclosure for the 7B
-
-The [7B enclosure and print files](case/ESP32-P4-WIFI6-Touch-LCD-7B/Readme.md)
-include an editable SolidCraft source, five Cura/3MF projects and an adapter for a
-custom support arm. Its original camera folds backwards through the rear shell;
-set camera rotation to **180° in the panel** and keep dashboard rotation at 0°.
-The owner has assembled this enclosure and confirmed operation on the display
-and in the printer dashboard on ESP32-P4 chip revision 1.3. See the
-[7B firmware guide](docs/WAVESHARE_7B.md) for camera and network setup.
-
-![Assembled 7B enclosure with printer status](case/ESP32-P4-WIFI6-Touch-LCD-7B/pictures/20261209_145745.jpg)
-
-[More photos: rear camera mount, enclosure views and camera settings](case/ESP32-P4-WIFI6-Touch-LCD-7B/Readme.md#fotos-des-gedruckten-gehäuses).

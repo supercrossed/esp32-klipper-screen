@@ -1,6 +1,6 @@
 # Using it
 
-The screen runs in landscape by default (1280×720 on the 5″ and 7″, 1280×800 on the 8″ and 10.1″). The top bar shows a **Back** arrow, the page title, the Wi-Fi signal, the clock, and **Settings**.
+The screen runs in landscape by default (1280×720 on the 5″ and 7″, 1024×600 on the 7B, 1280×800 on the 8″ and 10.1″). The top bar shows a **Back** arrow, the page title, the Wi-Fi signal, the clock, and **Settings**.
 
 ## Home
 
@@ -103,16 +103,17 @@ The top level is a grid of tiles:
 
 | Tile | Contents |
 |---|---|
-| **Network** | Connection details (SSID, IP, gateway, signal, MAC) and **Choose a network** |
+| **Network** | Connection details (SSID, IP, gateway, signal, MAC), **Choose a network**, and an optional **fixed IP address** (address, subnet mask, gateway, DNS). Automatic (DHCP) is the default; a reservation in your router also keeps the address fixed |
 | **Printers** | Edit or remove printers, add one, refresh rates |
 | **Display** | **Dark / Light / Auto** (by sunrise and sunset), colour theme (Slate, Midnight, Forest, Ember, Ocean, Rose, Graphite; each has a dark and a light version), accent colour (*Theme* uses the theme's own; picking a theme resets it to that), brightness, screen rotation (a rotation change restarts the display) |
 | **Time** | Clock and time zone. *Auto* detects it once from your public IP |
 | **Updates** | Installed and latest version, **Check for updates**, **View update** |
 | **Device** | Device name (network hostname), **alerts and sound** (banner on/off, volume, test sound), **battery**, firmware and memory info, Restart, Factory reset |
+| **Panel camera** (7B only) | Share the 7B's own camera as a webcam: on/off, picture size, frame rate, quality, rotation and mirroring. It's off by default. When it's on, the page shows the snapshot and stream addresses to add in Mainsail or Fluidd, and anyone on your network can view the picture. See the [7B guide](WAVESHARE_7B.md#optional-onboard-camera) |
 
 ## Battery
 
-The board has a **BAT** connector (MX1.25 on the 5″, JST 1.25 mm 2-pin on the 7/8/10.1″) for a single Li-ion or LiPo cell, such as an 18650. The board charges it from USB and stops at full. On the 5″ a protected cell is preferred but not required; the 7/8/10.1″ boards have a protection chip of their own.
+The board has a **BAT** connector (MX1.25 on the 5″ and 7B, JST 1.25 mm 2-pin on the 7/8/10.1″) for a single Li-ion or LiPo cell, such as an 18650. The board charges it from USB and stops at full. On the 5″ a protected cell is preferred but not required; the 7/8/10.1″ boards have a protection chip of their own.
 
 - **Battery icon.** While a battery is connected, an icon in the top bar shows its charge in %: green above 50%, yellow down to 21%, red at 20% and below. A lightning bolt means it's charging. Tap the icon to open the battery settings.
 - **Settings → Device → Battery** shows the status (*Charging*, *Charged*, *On battery*), the charge, the voltage and, on battery, roughly how long is left at the current brightness. Pick your **battery type** there: *Li-ion (18650)* for round cells, *LiPo* for flat packs. Each has its own voltage curve. Also pick the **battery size**; it's used for the time-left estimate and to correct the reading for the board's load. *No battery* turns all of this off.

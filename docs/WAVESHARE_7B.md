@@ -3,6 +3,9 @@
 The `lcd7b` build is for the **7B with a 1024 × 600 landscape panel**.
 The existing `lcd7` build uses a different 720 × 1280 portrait panel.
 
+Buy it from [Waveshare](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-7b.htm). For a printed case, see the
+[7B desk case](../case/DESIGN-7B.md) or [@IGLO70's 7B case with a rear-facing camera](../case/ESP32-P4-WIFI6-Touch-LCD-7B/Readme.md).
+
 ## Tested hardware
 
 | Item | Tested configuration |

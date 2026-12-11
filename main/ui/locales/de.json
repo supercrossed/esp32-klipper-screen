@@ -604,7 +604,7 @@
   "Apply camera settings": "Kamera-Einstellungen übernehmen",
   "Camera settings saved": "Kamera-Einstellungen gespeichert",
   "Camera unavailable": "Kamera nicht verfügbar",
-  "Starting camera...": "Kamera wird gestartet ...",
+  "Starting camera...": "Kamera wird gestartet …",
   "Streaming": "Kamera läuft",
   "Enabled": "Aktiviert",
   "Disabled": "Deaktiviert",
@@ -621,6 +621,6 @@
   "DNS server": "DNS-Server",
   "Apply network settings": "Netzwerk-Einstellungen übernehmen",
   "Invalid IPv4 settings": "Ungültige IPv4-Einstellungen",
-  "Network settings saved. Reconnecting...": "Netzwerk gespeichert. Verbindung wird erneuert ...",
+  "Network settings saved. Reconnecting...": "Netzwerk gespeichert. Verbindung wird erneuert …",
   "DHCP is the default. A router DHCP reservation also keeps the camera address stable. Choose a free address before enabling fixed IPv4.": "Standard ist DHCP. Eine DHCP-Reservierung im Router hält die Kamera-Adresse ebenfalls fest. Vor Aktivierung von fester IPv4 eine freie Adresse wählen."
 }
