@@ -142,7 +142,7 @@ jobs:
         shell: bash      # pipefail: a failed download must not count as a small reply
         run: |
           sleep 10
-          N=$(curl -fsS --retry 5 --retry-all-errors -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}" | wc -c)
+          N=$(curl -fsS --retry 5 --retry-all-errors -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}" | wc -c)
           echo "Release reply: $N bytes (versions up to 0.7.1 can read 65535)"
           test "$N" -gt 1000 && test "$N" -lt 62000
 
