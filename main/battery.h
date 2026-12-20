@@ -25,6 +25,7 @@ typedef struct {
     int  mv;            /* filtered cell voltage */
     int  raw_mv;        /* last single reading */
     int  boot_mv, boot_drop;   /* diagnostics: reading at boot, and how far it fell once running */
+    const char *why;    /* diagnostics: what decided the state */
     int  soc;           /* 0..100 % */
     int  minutes_left;  /* estimate while discharging, -1 unknown */
     bool low;           /* at or below 15 % */
@@ -37,3 +38,4 @@ void battery_boot_check(void);
 void battery_start(void);
 void battery_get(bat_info_t *out);
 const char *battery_state_str(bat_state_t s);
+void battery_print_log(void);   /* serial console: the last 30 minutes */

@@ -19,7 +19,10 @@ const char *ui_tr(const char *english)
 
 static void free_buttonmap(lv_event_t *event)
 {
-    lv_free(lv_event_get_user_data(event));
+    /* Not right away: if a finger is still on the matrix, LVGL resets the touch
+     * after this event, and that redraw reads the map once more. */
+    void *map = lv_event_get_user_data(event);
+    if (lv_async_call(lv_free, map) != LV_RESULT_OK) LV_LOG_WARN("button map not freed");
 }
 
 void ui_set_buttonmap(lv_obj_t *matrix, const char *const *map)

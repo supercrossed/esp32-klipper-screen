@@ -4,6 +4,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This project u
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-20
+
+### Fixed
+- **The screen could show "charging" while running on battery**, mostly with big batteries (3000 mAh and up) or a nearly full one. It now takes the battery size and brightness into account.
+- **Changing light / dark / auto could restart the screen.** The same could happen when changing the colour or language.
+- **Updates over Wi-Fi failed with "Unexpected reply from GitHub"** since v0.7.1. Screens on older versions can update again too.
+
+### Changed
+- The case print files in a release are now one zip per case: `case-5in-print-files.zip` and `case-7b-print-files.zip`.
+
 ## [0.7.1] - 2026-12-11
 
 ### Added

@@ -10,7 +10,7 @@ A printed desk case for the **Waveshare ESP32-P4-WIFI6-Touch-LCD-5** running ESP
 
 ## Download
 
-The print files are in [`print-files/`](print-files/), and attached to every [release](https://github.com/supercrossed/esp32-klipper-screen/releases/latest):
+The print files are in [`print-files/`](print-files/), and in `case-5in-print-files.zip` with every [release](https://github.com/supercrossed/esp32-klipper-screen/releases/latest):
 
 | File | What it is |
 |---|---|

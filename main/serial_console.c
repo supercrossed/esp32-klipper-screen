@@ -222,14 +222,15 @@ static void handle(char *line)
         sound_play(argc >= 2 && !strcmp(argv[1], "error") ? SOUND_ERROR : SOUND_DONE);
         printf("sound queued (volume %d)\n", g_settings.alert_vol);
     } else if (!strcmp(argv[0], "bat")) {
-        /* bat [cap <mAh> | cut <mV>]: show the battery, or change its settings */
+        /* bat [cap <mAh> | cut <mV> | log]: show the battery, change its settings, or list recent readings */
         if (argc >= 3 && !strcmp(argv[1], "cap")) { g_settings.bat_cap_mah = atoi(argv[2]); settings_save(); }
         if (argc >= 3 && !strcmp(argv[1], "cut")) { g_settings.bat_cut_mv = atoi(argv[2]); settings_save(); }
+        if (argc >= 2 && !strcmp(argv[1], "log")) { battery_print_log(); return; }
         bat_info_t b;
         battery_get(&b);
-        printf("battery: %s  %d mV (reading %d mV)  %d%%  left=%d min  low=%d off=%d  boot=%d drop=%d  [cap %u mAh, cut-off %u mV]\n",
+        printf("battery: %s  %d mV (reading %d mV)  %d%%  left=%d min  low=%d off=%d  boot=%d drop=%d (%s)  [cap %u mAh, cut-off %u mV]\n",
                battery_state_str(b.state), b.mv, b.raw_mv, b.soc, b.minutes_left, b.low, b.shutting_down,
-               b.boot_mv, b.boot_drop, g_settings.bat_cap_mah, g_settings.bat_cut_mv);
+               b.boot_mv, b.boot_drop, b.why ? b.why : "", g_settings.bat_cap_mah, g_settings.bat_cut_mv);
         static const char *const RR[] = { "unknown", "power-on", "external pin", "software", "panic", "int-wdt",
                                           "task-wdt", "other-wdt", "deep-sleep", "brownout", "sdio", "usb", "jtag",
                                           "efuse", "power-glitch", "cpu-lockup" };

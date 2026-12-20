@@ -33,6 +33,11 @@ jobs:
           python3 tools/gen_translations.py --check
           python3 tools/check_ui_localization.py
 
+      - name: Test battery detection
+        run: |
+          gcc -O1 -Wall -Werror -Imain -o /tmp/battery_test tools/battery_test/battery_test.c main/battery_detect.c -lm
+          /tmp/battery_test
+
       - name: Build firmware for ${{ matrix.label }} (ESP-IDF v5.5.6, esp32p4)
         uses: espressif/esp-idf-ci-action@v1
         with:
@@ -83,8 +88,15 @@ jobs:
           path: dist
           merge-multiple: true
 
+      # One zip per case, not every file: the screens read the release's file
+      # list from GitHub, and versions up to 0.7.1 can only read 64 KB of it.
+      - name: Case print files
+        run: |
+          (cd case/waveshare-5in/print-files && zip -9 "$GITHUB_WORKSPACE/dist/case-5in-print-files.zip" *.3mf *.step)
+          (cd case/waveshare-7b/print-files && zip -9 "$GITHUB_WORKSPACE/dist/case-7b-print-files.zip" *.3mf *.step)
+
       - name: Checksums
-        run: (cd dist && sha256sum *.bin > SHA256SUMS.txt && cat SHA256SUMS.txt)
+        run: (cd dist && sha256sum *.bin *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       - name: Release notes from CHANGELOG
         run: |
@@ -113,7 +125,7 @@ jobs:
 
           See [docs/INSTALL.md](https://github.com/supercrossed/esp32-klipper-screen/blob/main/docs/INSTALL.md).
 
-          **Desk cases:** the 5″ case (`esp32-p4-case-*`) and the 7B case (`esp32-p4-7b-case-*`) print files and `.step` assemblies are attached below. Each case has three bodies: the plain `-body`, `-body-camera` (for the board's own camera, with @IGLO70's carrier and clamp) and `-body-arducam` (for an Arducam OV5647 5MP camera board). Print one of them. See the [case overview and parts list](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/README.md), the [5″ build guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-5in/README.md) and the [7B build guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-7b/README.md).
+          **Desk cases:** the print files and `.step` assemblies are attached below, one zip per case: `case-5in-print-files.zip` and `case-7b-print-files.zip`. Each case has three bodies: the plain `-body`, `-body-camera` (for the board's own camera, with @IGLO70's carrier and clamp) and `-body-arducam` (for an Arducam OV5647 5MP camera board). Print one of them. See the [case overview and parts list](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/README.md), the [5″ build guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-5in/README.md) and the [7B build guide](https://github.com/supercrossed/esp32-klipper-screen/blob/main/case/waveshare-7b/README.md).
           EOF
           cat notes.md
 
@@ -124,10 +136,15 @@ jobs:
             dist/*.bin
             dist/SHA256SUMS.txt
             dist/flasher_args-*.json
-            case/waveshare-5in/print-files/*.3mf
-            case/waveshare-5in/print-files/*.step
-            case/waveshare-7b/print-files/*.3mf
-            case/waveshare-7b/print-files/*.step
+            dist/case-*.zip
+
+      - name: Check that older screens can read this release
+        shell: bash      # pipefail: a failed download must not count as a small reply
+        run: |
+          sleep 10
+          N=$(curl -fsS --retry 5 --retry-all-errors -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}" | wc -c)
+          echo "Release reply: $N bytes (versions up to 0.7.1 can read 65535)"
+          test "$N" -gt 1000 && test "$N" -lt 62000
 
   pages:
     if: startsWith(github.ref, 'refs/tags/v')

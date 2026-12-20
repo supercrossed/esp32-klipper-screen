@@ -37,7 +37,7 @@ case/
     └── pictures/                      photos of the printed case
 ```
 
-The print files for both desk cases are also attached to every [release](https://github.com/supercrossed/esp32-klipper-screen/releases/latest).
+The print files for both desk cases are also attached to every [release](https://github.com/supercrossed/esp32-klipper-screen/releases/latest), one zip per case.
 
 ---
 

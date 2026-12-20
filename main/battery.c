@@ -4,9 +4,8 @@
  * The board has no fuel gauge and no charger status line, so everything is
  * worked out from the cell voltage:
  *   - present:  a steady reading between 2.6 and 4.4 V for 5 s
- *   - charging: the voltage steps up when USB power arrives (charge current
- *               instead of load current through the cell's resistance) or
- *               keeps rising over two minutes; it steps down when USB goes
+ *   - charging: the voltage steps up when USB power arrives and down when it
+ *               goes, or keeps rising or falling (see battery_detect.c)
  *   - charge %: a resting-voltage curve for the battery type chosen in
  *               Settings (Li-ion cylindrical cell or LiPo pouch). On battery
  *               the cell sags under the board's load, and while charging it
@@ -17,6 +16,8 @@
  *               The capacity also gives the time-left estimate.
  */
 #include "battery.h"
+#include "battery_detect.h"
+#include <stdio.h>
 #include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -25,6 +26,7 @@
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_sleep.h"
 #include "esp_attr.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "driver/gpio.h"
 #include "soc/soc_caps.h"
@@ -43,8 +45,6 @@ static const char *TAG = "battery";
 
 static RTC_NOINIT_ATTR uint32_t s_off_magic;
 static int s_boot_mv;   /* measured before the backlight and Wi-Fi start */
-static int s_boot_drop;
-#define BOOT_DROP_ON_BATTERY 30   /* mV; measured ~55 on an 18650, 0..12 on USB */
 
 static adc_oneshot_unit_handle_t s_adc;
 static adc_cali_handle_t s_cali;
@@ -186,81 +186,57 @@ void battery_get(bat_info_t *out)
     portEXIT_CRITICAL(&s_mux);
 }
 
+/* Last 30 minutes, one reading a second: it survives unplugging USB, so "bat log"
+ * on the serial console can show afterwards what happened on battery. */
+#define HIST_N 1800
+static uint16_t *s_hist;        /* mV, top bit: running from USB */
+static uint32_t s_hist_n;
+
+void battery_print_log(void)
+{
+    if (!s_hist) return;
+    uint32_t end = s_hist_n, i = end > HIST_N ? end - HIST_N : 0;
+    printf("battery log, one reading a second, U = on USB, B = on battery:\n");
+    for (int col = 0; i < end; i++) {
+        uint16_t v = s_hist[i % HIST_N];
+        printf("%c%d%c", v & 0x8000 ? 'U' : 'B', v & 0x7fff, ++col % 20 ? ' ' : '\n');
+        if (col % 200 == 0) vTaskDelay(1);
+    }
+    printf("\nbattery log end\n");
+}
+
 static void bat_task(void *arg)
 {
-    int win[30] = { 0 };          /* last 30 one-second readings */
-    int nwin = 0;
-    float slow[13] = { 0 };       /* filtered value every 10 s, 2 minutes back */
-    int nslow = 0;
-    float ema = 0, soc_f = -1;
+    static bat_detect_t d;
+    float soc_f = -1;
     int shown = -1;               /* the % on screen */
     int last_type = g_settings.bat_type;
-    bool present = false;
-    int ok_s = 0, bad_s = 0, below_s = 0, shut_s = 0;
+    int below_s = 0, shut_s = 0;
     bat_state_t st = BAT_DISCHARGING;
+    const char *why = "";
+
+    bat_detect_init(&d, s_boot_mv);
+    s_hist = heap_caps_malloc(HIST_N * sizeof(*s_hist), MALLOC_CAP_SPIRAM);
 
     for (uint32_t t = 0;; t++) {
         vTaskDelay(pdMS_TO_TICKS(1000));
         int mv = read_mv(16);
-        win[nwin % 30] = mv;
-        nwin++;
-
-        /* steady and in range? (an empty connector reads ~0 V or jumps around) */
-        int n = nwin < 10 ? nwin : 10, lo = 99999, hi = 0;
-        for (int i = 0; i < n; i++) {
-            int v = win[(nwin - 1 - i) % 30];
-            if (v < lo) lo = v;
-            if (v > hi) hi = v;
-        }
-        bool plausible = mv > 2600 && mv < 4400 && hi - lo < 250;
-        if (plausible) { ok_s++; bad_s = 0; } else { bad_s++; ok_s = 0; }
-        if (!present && ok_s >= 5) {
-            present = true;
-            ema = mv;
-            nslow = 0;
+        if (bat_detect_step(&d, mv, load_ma() * cell_mohm() / 1000)) {
             soc_f = -1;
             shown = -1;
-            st = mv >= 4170 ? BAT_FULL : BAT_DISCHARGING;
-            /* Plugged in at boot? On battery the backlight and Wi-Fi load pulls the
-             * cell down from its boot reading; on USB the charger carries the load. */
-            if (st == BAT_DISCHARGING && s_boot_mv > 2600 && t < 20) {
-                s_boot_drop = s_boot_mv - mv;
-                if (s_boot_drop < BOOT_DROP_ON_BATTERY) st = BAT_CHARGING;
-                ESP_LOGI(TAG, "boot %d mV, now %d mV (drop %d): %s", s_boot_mv, mv, s_boot_drop, battery_state_str(st));
-            } else if (st == BAT_DISCHARGING && t >= 20) {
-                /* A battery that appears while the screen is already running was
-                 * plugged in on USB power (nothing else could be running it). */
-                st = BAT_CHARGING;
-                ESP_LOGI(TAG, "battery connected while running: %d mV, charging", mv);
-            }
         }
-        if (present && bad_s >= 5) present = false;
+        if (s_hist) {
+            s_hist[s_hist_n % HIST_N] = mv | (d.usb ? 0x8000 : 0);
+            s_hist_n++;
+        }
+        st = !d.usb ? BAT_DISCHARGING : d.full ? BAT_FULL : BAT_CHARGING;
+        float ema = d.ema;
 
-        if (present) {
-            if (plausible) ema += (mv - ema) * 0.1f;
-
-            /* step: mean of the last 5 s against 20..25 s ago */
-            if (nwin >= 30) {
-                int a = 0, b = 0;
-                for (int i = 0; i < 5; i++) {
-                    a += win[(nwin - 1 - i) % 30];
-                    b += win[(nwin - 21 - i) % 30];
-                }
-                int step = (a - b) / 5;
-                if (step > 60 && st == BAT_DISCHARGING) st = BAT_CHARGING;
-                else if (step < -60 && st != BAT_DISCHARGING) st = BAT_DISCHARGING;
+        if (d.present) {
+            if (d.why != why) {
+                why = d.why;
+                ESP_LOGI(TAG, "%s (%s): %d mV, boot %d mV, drop %d", battery_state_str(st), why, mv, d.boot_mv, d.boot_drop);
             }
-            /* slow trend over two minutes */
-            if (t % 10 == 0) {
-                slow[nslow % 13] = ema;
-                nslow++;
-                if (nslow > 12) {
-                    float d = ema - slow[(nslow - 13) % 13];
-                    if (d > 12 && st == BAT_DISCHARGING) st = BAT_CHARGING;
-                    else if (d < -8 && st != BAT_DISCHARGING) st = BAT_DISCHARGING;
-                }
-            }
-            if (st == BAT_CHARGING && ema >= 4170) st = BAT_FULL;
 
             int v;   /* estimated resting voltage */
             /* the curves are at CURVE_MA of discharge: correct to that load */
@@ -297,8 +273,8 @@ static void bat_task(void *arg)
             below_s = shut_s = 0;
         }
 
-        bat_info_t in = { .raw_mv = mv, .minutes_left = -1, .boot_mv = s_boot_mv, .boot_drop = s_boot_drop };
-        if (present && g_settings.bat_cap_mah) {
+        bat_info_t in = { .raw_mv = mv, .minutes_left = -1, .boot_mv = d.boot_mv, .boot_drop = d.boot_drop, .why = d.why };
+        if (d.present && g_settings.bat_cap_mah) {
             in.state = st;
             in.mv = (int)ema;
             in.soc = shown;

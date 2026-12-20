@@ -116,9 +116,12 @@ static void notes_from_markdown(const char *md, char *out, size_t cap)
     out[o] = 0;
 }
 
+#define REPLY_MAX (1024 * 1024)
+
 static void check_task(void *arg)
 {
-    char *buf = heap_caps_malloc(64 * 1024, MALLOC_CAP_SPIRAM);
+    size_t cap = 64 * 1024;       /* grows as needed: every file in a release adds ~2 KB to the reply */
+    char *buf = heap_caps_malloc(cap, MALLOC_CAP_SPIRAM);
     esp_http_client_handle_t h = NULL;
     int len = 0;
     if (!buf) goto fail_mem;
@@ -137,11 +140,19 @@ static void check_task(void *arg)
     esp_http_client_fetch_headers(h);
     int st = esp_http_client_get_status_code(h);
     for (;;) {
-        int r = esp_http_client_read(h, buf + len, 64 * 1024 - 1 - len);
-        if (r <= 0) break;
+        if (len >= (int)cap - 1) {
+            if (cap >= REPLY_MAX) { set_state(UPD_ERROR, "Unexpected reply from GitHub"); goto out; }
+            char *bigger = heap_caps_realloc(buf, cap * 2, MALLOC_CAP_SPIRAM);
+            if (!bigger) goto fail_mem;
+            buf = bigger;
+            cap *= 2;
+        }
+        int r = esp_http_client_read(h, buf + len, cap - 1 - len);
+        if (r < 0) { set_state(UPD_ERROR, "Couldn't reach GitHub"); goto out; }
+        if (r == 0) break;
         len += r;
-        if (len >= 64 * 1024 - 1) break;
     }
+    if (!esp_http_client_is_complete_data_received(h)) { set_state(UPD_ERROR, "Couldn't reach GitHub"); goto out; }
     buf[len] = 0;
     if (st == 404) { set_state(UPD_UP_TO_DATE, NULL); goto out; }   /* no releases yet */
     if (st != 200) {

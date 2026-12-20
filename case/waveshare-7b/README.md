@@ -12,7 +12,7 @@ A desk case for the **Waveshare ESP32-P4-WIFI6-Touch-LCD-7B** ([product page](ht
 
 ## Download
 
-The print files are in [`print-files/`](print-files/), and attached to every [release](https://github.com/supercrossed/esp32-klipper-screen/releases/latest):
+The print files are in [`print-files/`](print-files/), and in `case-7b-print-files.zip` with every [release](https://github.com/supercrossed/esp32-klipper-screen/releases/latest):
 
 | File | What it is |
 |---|---|
